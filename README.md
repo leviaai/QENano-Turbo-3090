@@ -2,6 +2,8 @@
 
 **Mistral 5 Nano (95B) on a single RTX 3090: 131 tokens/s for one conversation, 241 for sixteen.**
 
+**Made for rented GPUs.** This is mainly a cheap way to run Nano on a rented machine, such as one from [Vast.ai](https://vast.ai): a small card plus enough RAM for the rest of the model, instead of a big card that holds all of it. [What to rent](#what-to-rent).
+
 A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cut down to one model on one card, tuned for it, and extended with LoRA finetunes and steering you can turn while the model writes.
 
 | 500-token replies, tokens/s | 1 conversation | 16 conversations |
@@ -33,6 +35,45 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cu
 - Records the model's activations at 7,000 to 11,000 tokens/s and trains sparse autoencoders (SAEs) on the same card: about 7 minutes and $0.05 for a small one.
 - Goes from a vector or an idea ("cats") to a tested steering feature with one command.
 
+## What to rent
+
+Nano takes 63 GB. A card that holds all of it has 80 GB or more and costs several times as much per hour. This engine keeps the busiest parts on a 24 GB card and the rest in RAM, so look for **a small card with a good amount of RAM, many processor threads and a fast PCIe link**.
+
+**Filters for Vast.ai**
+
+| Filter | Minimum | Better | Why |
+|---|---|---|---|
+| GPU | 1 x RTX 3090, 24 GB | same | what this fork is tuned for |
+| CPU RAM (your share) | 64 GB | 96 GB or more | the experts that are not on the card take about 48 GB of it. With less than about 60 GB free it gets slower or does not start |
+| CPU threads (your share) | 16, AVX2 | 32 to 48, AMD EPYC | the processor computes about two thirds of what the card is missing |
+| PCIe bandwidth | 12 GB/s | 20 GB/s or more (4.0 x16) | usually the main limit of the speed. Many cheap offers have 3 to 12 |
+| Disk space | 100 GB | 150 GB | model 63 GB, engine, room to work. You choose it when renting and it cannot grow later |
+| Disk speed | 1,000 MB/s | 2,000 MB/s or more | how fast the model loads at each start, not tokens/s |
+| Internet download | 500 Mbit/s | 2,000 Mbit/s or more | 63 GB take about 17 minutes at 500 and 4 at 2,000, and you pay for that time |
+| Max CUDA | 13.1 | same | the driver is the host's, you cannot update it |
+| Reliability | 98 % | 99 % or more | |
+
+<sub>The speeds above were measured on machines with 48 threads or more, 25 GB/s PCIe and far more than 96 GB of RAM. "Minimum" is what the engine's needs suggest: it should run, slower, and has not been measured.</sub>
+
+The same as a search for the `vastai` command (`pip install vastai`):
+
+```bash
+vastai search offers 'gpu_name=RTX_3090 num_gpus=1 rentable=true cpu_ram>=96 cpu_cores_effective>=16 pcie_bw>=20 disk_bw>=1000 inet_down>=500 disk_space>=100 cuda_max_good>=13.1' --storage 100 -o dph_total
+```
+
+If it finds nothing, lower `cpu_ram` to 64 first, then `pcie_bw` to 12. Choose a template that has the CUDA toolkit 13.1 or later, and keep the disk at 100 GB or more.
+
+**What it costs**
+
+| On Vast.ai, 2026-12-29, with 100 GB of disk | Dollars per hour |
+|---|---|
+| RTX 3090 with 64 GB of RAM or more and the minimum above | 0.27 to 0.43, median 0.34 |
+| Cards with 96 GB, such as the RTX PRO 6000 | from 1.10, median 1.49 |
+
+Prices on Vast change all the time and differ from host to host, so look at the current ones. In general, for Nano, a box with a smaller card and a bit more RAM is a lot cheaper to rent than an RTX 6000 class card. The big card should be faster, since nothing has to leave it; that has not been compared here. As a guide, 250 tokens/s at $0.41 per hour (our test machine, 16 conversations at once) is about $0.46 per million tokens written.
+
+**Before you stop or delete the machine:** a stopped one still costs disk rent, and a deleted one takes the model and your files with it.
+
 ## Install
 
 **You need**
@@ -41,9 +82,9 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cu
 |---|---|
 | Card | RTX 3090 24 GB. Other 24 GB cards may work and are untested |
 | System | Linux, NVIDIA driver and [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) 13.1 or later |
-| RAM | 96 GB or more recommended. The original also ran with 58 GiB available, about a third slower |
+| RAM | 96 GB or more recommended, 64 GB at least. The original also ran with 58 GiB available, about a third slower |
 | Processor | AVX2; 32 or more threads for the speeds above |
-| Disk | 75 GB |
+| Disk | 75 GB free, 100 GB is comfortable |
 | Software | Python 3.12, g++, git, curl |
 
 On Ubuntu 24.04, with the driver and the CUDA toolkit installed:
