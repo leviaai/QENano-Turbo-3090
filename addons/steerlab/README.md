@@ -21,11 +21,13 @@ python steerlab.py knob 0.5                                   # turns replies th
 ```
 
 ## What `find` does
-1. **Matched pairs.** The model answers the same questions plainly and with the behaviour. That is the best source of a direction we found: for French, 44 of 48 answers with the facts right against 36 for a direction from web pages.
+> **Status, 2026-12-29:** the first full trial (cats) failed: it chose a layer on a 1-of-8 result and ended with a setting that did nothing. The steps below are the redesign; its trials are still to come.
+
+1. **Texts for the direction**, written by the model. A *topic* (cats): short texts about it and, in the same forms, about other things. A *style, behaviour or language* (`--instruction`): the same questions answered plainly and with it. Do not mix these up: answers told to "keep mentioning cats" gave the direction "irrelevant, metaphor, analogy".
 2. **Every layer at once.** One recording holds all layers; a direction is made at each, and yours is compared with them.
-3. **Which layer steers** is decided on answers, never by how well a layer recognises the concept: the best recogniser did nothing when steered.
-4. **Features.** The SAE of that layer (trained if there is none: 1M tokens, 25M steps, about 7 minutes) splits the direction; the smallest sets are written as vectors.
-5. **Fine tuning** of strength, kick-then-hold and floor on 12 questions; the two best and "no steering" on 24 fresh ones. `result.json` holds the winner and those numbers.
+3. **Which layer steers** is decided on answers, never by how well a layer recognises the concept. The best layers are tested again on 12 questions. If none clearly beats "no steering", `find` stops here, before it spends anything on an SAE.
+4. **Features.** An SAE of that layer splits the direction; the smallest sets are written as vectors. Any SAE in `work/saes/b<block>_*k.pt` is reused, otherwise one is trained (1M tokens, 25M steps, about 7 minutes).
+5. **Fine tuning** on 12 questions; the two best and "no steering" on 24 fresh ones. `result.json` holds the better of the two, so its numbers flatter a little. A setting that does not beat "no steering" by 5 of 24 is reported as not good enough.
 
 An SAE helps when you want to know *what* a direction is made of or need a purer one. For steering alone, the matched-pair direction can be better; `find` tries both and keeps what works.
 
