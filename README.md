@@ -10,7 +10,7 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cu
 | **QENano Turbo 3090** | **131** | **241** |
 | | **2.1x** | **3.2x** |
 
-<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: a desktop with one memory node has not been measured, and there the original may be closer. A fresh install of this repository on a second machine (2 x EPYC 7642 class, busy, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
+<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: a desktop with one memory node has not been measured, and there the original may be closer. A fresh install of this repository on a second machine (2 x EPYC 7642, shared with other users, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
 
 ## What this fork adds
 
