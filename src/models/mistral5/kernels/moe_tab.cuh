@@ -43,5 +43,9 @@ constexpr int XTN = 16384;
 // fence), [1] entries, [2] entries with a half in no slot, [XUN0 + u] the expert of list entry u. The w1 job (ExS) reads entry u's place from UnionL::id[u] behind its wait
 constexpr int XUN0 = 16, XUN = XUN0 + TOPK * MAXR;
 struct TabP { const unsigned short* t; int *n1, *n2; int* rec; const unsigned* step; int rstr; int h0 = 0; unsigned* xw = nullptr; int* xun = nullptr; int lane = 0; };   // lane: 1: the processor computes the uses whose w1 or w2 lies at a home (the lane of a step)   // xun: the layer's list for steps of several rows (UnionJ)   // h0: the first place that is no slot; xw: the layer's two words of the exchange, [0] waits (the router's job: the step's tag if a half of its rows is in no slot, else 0), [1] ready (the host)   // the layer's table; where the numbers for the w1 and for the w2 job go, [row][ISS] (Gather); rec: the layer's part of the record (0: none), step: the step's tag, rstr: ints of a step
+// The split of the missing experts between the processor and the link (M5_LANE_SHARE): of 16 parts, `share` go to the processor (TabP::lane), the others are read by the card from their homes at
+// once, beside it. Of m missing experts lane_part(m, share) are the processor's. Steps of several rows (UnionJ): the link gets those with the most rows, for it carries an expert once
+// whatever the rows, and the processor pays for each; UnionJ decides once a layer and writes the answer into the list, the counts and the records. 16: all (upstream's rule)
+DI int lane_part(int m, int share) { return (m * share + 8) / 16; }
 DI unsigned tab_both(const unsigned short* t, int e) { return *(const unsigned*)(t + 2 * e); }   // w1's place in the low half, w2's in the high one
 DI int* tab_rec(const TabP& tb, int row, unsigned& tag) { tag = *tb.step; return tb.rec + (size_t)(tag & (XREC - 1)) * tb.rstr + row * ISS; }   // a row's place in the record

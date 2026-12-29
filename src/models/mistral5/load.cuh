@@ -356,6 +356,10 @@ void Engine::Impl::load() {
     std::sort(files.begin(), files.end());
     MCHECK(!files.empty(), "no .safetensors file in %s", cfg.model.c_str());
     for (auto& f : files) st.open(f);
+    if (const char* a = getenv("M5_ADAPTER"); a && *a) {   // a LoRA adapter, merged into bf16 matrices of its own before anything is packed (load_lora.h); unset: nothing here runs
+        lora_merge(st, a, lora);
+        fprintf(stderr, "mistral5: adapter %s: %d matrices merged, %d changed, %d with new FP8 scales, %.2f GiB of host RAM\n", a, lora.tensors, lora.changed, lora.rescaled, lora.bytes / 1073741824.);
+    }
     const TensorInfo& t = Ckpt{st}.get("tok_embeddings.weight", "BF16", {VOCAB, H});
     CU(cudaHostAlloc((void**)&emb, t.nbytes, cudaHostAllocPortable | cudaHostAllocMapped));
     par(8, [&](int i) { const size_t a = t.nbytes / 8 * i; memcpy((char*)emb + a, t.data + a, i == 7 ? t.nbytes - a : t.nbytes / 8); });

@@ -18,6 +18,7 @@
 #include "moe_lane_pick.h"
 #include "load_pins.h"
 #include "load_own_plan.h"
+#include "load_lora.h"
 #include "exchange_comm.h"
 #if M5_NG == 4
 #include "memory_start.h"
@@ -47,6 +48,8 @@
 #include <random>
 #include <set>
 #include <sstream>
+#include <fstream>
+#include <sched.h>
 #include <stdexcept>
 #include <thread>
 #include <type_traits>

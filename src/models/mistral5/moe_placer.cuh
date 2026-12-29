@@ -16,6 +16,7 @@ struct Engine::Impl::Placer {
     int layers = 0;
     FILE* log = nullptr;                                  // M5_SWAP_LOG: for every layer of every step served: int32 n, then n experts (one row: its ten; several rows: the entries of the list)
     bool many = false;                                    // the step in work has several rows: its experts come from xun, its w1 numbers go into the list
+    FILE* stat = nullptr; double stat_at = 0, t_serve = 0; long rows_sum = 0;   // M5_XSTAT=FILE: a JSON line of the counters every 0.25 s (all since the start); t_serve: s from a layer's record to its last word sent, layers that stand only
     long steps = 0, steps_many = 0, waited = 0, alone = 0;   // steps seen, of them with several rows; layers whose job waited; of them with nothing to do but the ready word
     // ---- the lane of a step (moe_lane_step.h; the words shared with the kernels: moe_lane_words.h). M5_LANE_STEP=1. [lane] Written
     // against the protocol of the card's side (moe_lane_words.h); what it takes from the engine is named here once: e.xlat (one row's latents in host memory, bf16 [layer][LAT]), e.xlatr
@@ -162,6 +163,13 @@ struct Engine::Impl::Placer {
             int rows = 1;                                 // rows issued in this step (drafts that are not accepted count too: the policy's 64 tokens are rows issued)
             if (many) { rows = 0; for (int r = 0; r < e.cfg.rows; r++) rows += (unsigned)(rec(tag, 0) + r * ISS)[TOPK] == tag; steps_many++; }
             sw.step_begin(rows > 0 ? rows : 1);
+            rows_sum += rows;
+            if (stat && active - stat_at > 0.25) {
+                stat_at = active;
+                fprintf(stat, "{\"t\":%.3f,\"steps\":%ld,\"many\":%ld,\"rows\":%ld,\"uses\":%lld,\"miss\":%lld,\"take\":%lld,\"transit\":%lld,\"direct\":%lld,\"novictim\":%lld,\"stood\":%ld,\"serve_s\":%.6f,\"lane_layers\":%ld,\"lane_uses\":%ld,\"lane_s\":%.6f}\n",
+                        std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(), steps, steps_many, rows_sum, sw.n_use, sw.n_miss, sw.n_take, sw.n_transit, sw.n_direct, sw.n_novictim, waited, t_serve, lane_layers, lane_uses, lane_s);
+                fflush(stat);
+            }
             for (int i = 0; i < layers && !quit; i++) {
                 int ids[XUN], n = TOPK, miss = 0;
                 bool any = false;                         // the lane: a lane use in any row of the layer: the card's sum waits for the second ready word then, whatever the map says
@@ -183,7 +191,7 @@ struct Engine::Impl::Placer {
                     }
                     if (quit) break;
                     // the list of the layer: one entry an expert (an expert with more than 8 users has two). XO_NUM means places in it
-                    if (stands) { n = std::clamp((int)q[1], 0, XUN - XUN0); for (int u = 0; u < n; u++) ids[u] = q[XUN0 + u]; }
+                    if (stands && (!lane || any)) { n = std::clamp((int)q[1], 0, XUN - XUN0); for (int u = 0; u < n; u++) ids[u] = q[XUN0 + u]; }
                     else if (log) std::sort(ids, ids + n), n = (int)(std::unique(ids, ids + n) - ids);
                     miss = stands || list_miss;           // (without the lane a table word can land between the job's two counts: the card waits then, although no record says so)
                 } else {
@@ -195,11 +203,13 @@ struct Engine::Impl::Placer {
                     any = lwords::rec_mask((unsigned)q[TOPK + 1]) != 0;
                 }
                 if (log) fwrite(&n, 4, 1, log), fwrite(ids, 4, n, log);
+                if (lane) stands = any;                   // M5_LANE_SHARE: the card reads some missing halves itself and stands only where the layer has a lane use
                 double tl = 0;
                 if (lane) {                               // first of all: the lane's parts on their way (the sum of the ten waits for them; everything else here is beside)
                     tl = now_s();
                     if (any) lane_begin(i, tag);
                 }
+                const double ts = stat && stands ? now_s() : 0;
                 ops.clear(), behind.clear();
                 sw.route_n(i, ids, n, ops, behind, stands);   // nothing in front of a ready word unless the card itself says that this layer waits
                 if (lane) {                               // nothing waits at w1: the victims' table words, then the taken experts' copies at once (nobody reads the victims' slots:
@@ -207,15 +217,18 @@ struct Engine::Impl::Placer {
                     for (const XOp& o : behind) put(o, i, tag);
                     if (any) lane_end(i, tag, tl);
                     waited += miss != 0;
+                    if (ts > 0) t_serve += now_s() - tl;
                     continue;
                 }
                 bool ready = false;
                 for (const XOp& o : ops) put(o, i, tag), ready |= o.k == XO_READY;
                 if (miss && !ready) put({XO_READY, i, 0, 0}, i, tag), alone++;   // the card saw a half at home that the map already has in a slot (its table word is on the way)
                 waited += miss != 0;
+                if (ts > 0) t_serve += now_s() - ts;       // (the words are given to the stream; the copies in front of them end later)
                 for (const XOp& o : behind) put(o, i, tag);
             }
             last = tag;
+            sw.rank();                                    // (cfg.value) the next step's victims: nobody waits now
         }
     }
 };
@@ -238,12 +251,13 @@ void Engine::Impl::placer_start() {
     XSwapCfg sc;
     sc.win = std::clamp(env_int("M5_SWAP_WIN", sc.win), 0, 1 << 20), sc.urgent = std::clamp(env_int("M5_SWAP_URGENT", sc.urgent), 0, 64), sc.ring = std::clamp(env_int("M5_SWAP_RING", sc.ring), 0, 64);
     p.sw.topk = TOPK;
+    sc.value = env_int("M5_SWAP_VALUE", 0), sc.margin = env_int("M5_SWAP_MARGIN", 110) * 0.01f;   // the policy by value (moe_swap.h); the margin in hundredths of a use
     sc.fill = true;                                       // slots that the prompts' staging borrowed (placer_lend) are taken again
     // [lane] the lane of a step: needs the pool and the host's access to the homes (M5_LANE), every half with a home (as the exchange), and a build with the fine grid
     if (lane_step_env()) {
         lane_pool();
         if (xlane && xhost[0] && xlatr && xew && xh0 > 0) {   // (the grid is a constant of the one-card build: nothing to refuse; xh0 > 0: place 0 is a slot, which the list forms read for a lane use)
-            p.lane = sc.lane = xlane_step = true, sc.nums = false, sc.ring = 0;
+            xlane_share = std::clamp(env_int("M5_LANE_SHARE", 16), 1, 16), p.lane = sc.lane = xlane_step = true, sc.nums = false, sc.ring = 0;
             // No write-back of a half into a spare home while the lane runs (12-23, found on the server as one text of four that changed in two of three starts with few homes kept): the
             // PROCESSOR reads a home where it lies, at once, and no stream orders that read behind a copy into the home that is still on its way. The card's own reads are ordered by the stream
             sc.reserve = 0;
@@ -253,13 +267,14 @@ void Engine::Impl::placer_start() {
             CU(cudaStreamCreate(&p.s2)); CU(cudaEventCreateWithFlags(&p.ev, cudaEventDisableTiming));
             CU(cudaMallocHost(&p.res, sizeof(float) * Placer::RES_RING * lstep::Batch::MAXU * LAT));
             p.works = std::vector<lstep::Work>(lstep::Batch::MAXU), p.batch.w = p.works.data();   // (a Work is not copied: no resize)
-            p.form = lstep::form_best(), p.workers = std::clamp(env_int("M5_LANE_WORKERS", lane::pool_threads(lane_cpus())), 1, std::clamp(lane_cpus() / 2, 1, 16));   // the parts are cut for so many (16: more parts than cores gain nothing, the sums wait for memory)
+            p.form = lstep::form_best(), p.workers = std::clamp(env_int("M5_LANE_WORKERS", lane::pool_threads(lane_cpus())), 1, std::clamp(lane_cpus() / 2, 1, 64));   // the parts are cut for so many
             for (const Block& b : blocks) if (b.ffn == 'E') p.arm.push_back(b.mqa ? lstep::MQA : lstep::GDP);
             while ((int)p.arm.size() < p.layers) p.arm.push_back(lstep::MQA);
         } else fprintf(stderr, "mistral5: M5_LANE_STEP is off: it needs the host's access to the homes of the routed experts (see the line of the load) and at least one slot\n");
     }
     std::vector<XOp> ops;
     if (const char* f = env_str("M5_SWAP_LOG")) p.log = fopen(f, "wb");
+    if (const char* f = env_str("M5_XSTAT")) p.stat = fopen(f, "w");
     MCHECK(p.sw.init(xm, p.layers, NEXP, sc, ops), "the exchange of experts: the map has fewer layers than the engine");
     for (const XOp& o : ops) p.put(o, 0, 0);
     CU(cudaStreamSynchronize(p.s));
@@ -315,6 +330,7 @@ void Engine::Impl::placer_stop() {
                                   p.lane_t[0] / p.lane_layers * 1e6, p.lane_t[1] / p.lane_layers * 1e6, p.lane_t[2] / p.lane_layers * 1e6, p.lane_t[3] / p.lane_layers * 1e6, p.lane_t[4] / p.lane_layers * 1e6, p.lane_t[5] / p.lane_layers * 1e6, p.lane_asked, p.lane_errors.load());
     }
     if (p.log) fclose(p.log);
+    if (p.stat) fclose(p.stat);
     const XSwap& w = p.sw;
     fprintf(stderr, "mistral5: exchange: %ld steps (%ld of several rows), %.1f experts a step not on the card (one row: of %d), taken %ld, through the ring %ld, read at home %ld, no victim %ld; layers that waited %ld (%ld of them for the ready word alone)\n",
             p.steps, p.steps_many, p.steps ? (double)w.n_miss / p.steps : 0., p.layers * TOPK, (long)w.n_take, (long)w.n_transit, (long)w.n_direct, (long)w.n_novictim, p.waited, p.alone);

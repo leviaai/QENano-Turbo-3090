@@ -26,6 +26,7 @@
 #pragma once
 #include "moe_place.h"
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <utility>
 #include <vector>
@@ -33,7 +34,10 @@
 namespace m5 {
 enum XOpKind : unsigned char { XO_COPY, XO_TAB, XO_NUM, XO_READY };
 struct XOp { XOpKind k; int a, b, c; };   // COPY: place a -> place b, c: the half; TAB: half a gets the word b; NUM: use a (row x TOPK + its place among the row's ten) reads w1 at place b; READY
-struct XSwapCfg { int win = 64, urgent = 4, ring = 4, reserve = 32, scan = 96; bool keep_homes = true; bool nums = true; bool test_wrong_victim = false; bool lane = false; bool fill = false; bool test_one_list = false; bool test_tab_first = false; bool test_one_half = false; };   // test_tab_first, test_one_half: controls of tests/mistral5_placer_mock.cpp, never set elsewhere: behind a layer the table words go in front of their copies; every second copy behind a layer is left out (an expert with one half in place)   // test_one_list: the unit test's control, never set elsewhere: victims are looked for in the list of ALL experts on the card, as before the review (M1)   // fill: an admitted expert takes free slots when the map has two, with no victim (slots that the prompts' staging borrowed and gave back: lend())   // lane: see "With the processor lane" above   // nums false: the card translates again by the table behind the ready word (steps of several rows): no XO_NUM, no ring   // test_wrong_victim: the unit test's control, never set elsewhere   // keep_homes false: a taken half gives its home up (hosts that cannot pin a home for every half)
+#ifndef M5_SWAP_VALUE_DEF
+#define M5_SWAP_VALUE_DEF false
+#endif
+struct XSwapCfg { bool value = M5_SWAP_VALUE_DEF; float margin = 1.1f; int win = 64, urgent = 4, ring = 4, reserve = 32, scan = 96; bool keep_homes = true; bool nums = true; bool test_wrong_victim = false; bool lane = false; bool fill = false; bool test_one_list = false; bool test_tab_first = false; bool test_one_half = false; };   // test_tab_first, test_one_half: controls of tests/mistral5_placer_mock.cpp, never set elsewhere: behind a layer the table words go in front of their copies; every second copy behind a layer is left out (an expert with one half in place)   // test_one_list: the unit test's control, never set elsewhere: victims are looked for in the list of ALL experts on the card, as before the review (M1)   // fill: an admitted expert takes free slots when the map has two, with no victim (slots that the prompts' staging borrowed and gave back: lend())   // lane: see "With the processor lane" above   // nums false: the card translates again by the table behind the ready word (steps of several rows): no XO_NUM, no ring   // test_wrong_victim: the unit test's control, never set elsewhere   // keep_homes false: a taken half gives its home up (hosts that cannot pin a home for every half)
 struct XSwap {
     XMap* m = nullptr;
     int nl = 0, nexp = 0, topk = 10;
@@ -70,10 +74,42 @@ struct XSwap {
         }
         emit_tabs(ops);
         for (int e = 0; e < nl * nexp; e++) if (on_card(e)) used[e] = -1 - m->slot[h1(e)], ins(e);   // the loader's order: the hottest got the first slots
+        if (cfg.value) value_init(nl * nexp);
         return true;
     }
     void emit_tabs(std::vector<XOp>& ops) { for (int x : m->take_changed()) ops.push_back({XO_TAB, x, m->at[x], 0}); }
+    // ---- the policy by value (cfg.value; M5_SWAP_VALUE=1): an expert's value is a count of the steps that used it, with a half-life of 16 turns of its layer, plus 0.05 x the same with 800. A missing
+    // expert is taken if its value beats the lowest on the card by `margin`. On routing recorded from one and from 16 conversations (tests/cache_sim2.cpp of the lab) 17 to 28 % fewer halves cross
+    // the link than with the least recently used one and the second miss. The lowest are sorted once a step, behind its last layer (rank()); those used since are passed over
+    static constexpr float FAST = 16.f, SLOW = 800.f, SLOW_W = 0.05f;
+    static constexpr int LOW = 256;
+    std::vector<float> vf, vs; std::vector<long long> vat; std::vector<std::pair<float, int>> low; size_t low_at = 0; long long low_step = 0;
+    float dec[4096][2] = {};
+    float value(int e, long long now) const { const long long t = now - vat[e]; const int k = t < 0 ? 0 : t > 4095 ? 4095 : (int)t; return vf[e] * dec[k][0] + SLOW_W * vs[e] * dec[k][1]; }
+    void value_init(int n) {
+        vf.assign(n, 0.f), vs.assign(n, 0.f), vat.assign(n, 0), low.clear(), low_at = 0;
+        for (int i = 0; i < 4096; i++) dec[i][0] = exp2f(-i / FAST), dec[i][1] = exp2f(-i / SLOW);
+        rank();
+    }
+    void bump(int e) { const long long t = step - vat[e]; const int k = t < 0 ? 0 : t > 4095 ? 4095 : (int)t; vf[e] = vf[e] * dec[k][0] + 1.f, vs[e] = vs[e] * dec[k][1] + 1.f, vat[e] = step; }
+    void rank() {                                         // behind a step's last layer
+        if (!cfg.value) return;
+        low.clear(), low_at = 0, low_step = step;
+        for (int e = 0; e < (int)vf.size(); e++) if (can_leave(e)) low.push_back({value(e, step), e});
+        const size_t k = std::min<size_t>(LOW, low.size());
+        std::partial_sort(low.begin(), low.begin() + k, low.end()), low.resize(k);
+    }
+    int low_victim(float& v) {                            // the lowest that was not used since and can be dropped at once; -1: none
+        for (; low_at < low.size(); low_at++) {
+            const int e = low[low_at].second, s1 = m->slot[h1(e)], s2 = m->slot[h2(e)];
+            if (used[e] > low_step || used[e] >= step || s1 < 0 || s2 < 0 || m->st[s1] != XS_COPY || m->st[s2] != XS_COPY) continue;
+            v = low[low_at].first;
+            return e;
+        }
+        return -1;
+    }
     void step_begin(int rows) {
+        if (cfg.value && low_step < step) rank();         // (the placer does it behind the step before)
         step++, tok += rows;
         young.erase(std::remove_if(young.begin(), young.end(), [&](const std::pair<int, long long>& y) { return y.second + 2 <= step; }), young.end());
     }
@@ -125,18 +161,21 @@ struct XSwap {
         std::vector<int> u(ids, ids + n);
         std::sort(u.begin(), u.end()), u.erase(std::unique(u.begin(), u.end()), u.end());
         for (int id : u) touch(layer * nexp + id);
+        if (cfg.value) for (int id : u) bump(layer * nexp + id);
         int miss = 0, urgent = 0;
         for (int id : u) {
             const int e = layer * nexp + id;
             n_use++;
             if (on_card(e)) continue;
             miss++, n_miss++;
-            const bool adm = tok - missed[e] <= cfg.win;
+            bool adm = tok - missed[e] <= cfg.win;
+            int lowest = -1;
+            if (cfg.value) { float lv = 0.f; adm = waits && ((cfg.fill && m->free_slot.size() >= 2) || ((lowest = low_victim(lv)) >= 0 && value(e, step) > lv + cfg.margin)); }
             missed[e] = tok;
             const int x1 = h1(e), x2 = h2(e);
             auto nums = [&](int place) { if (cfg.nums) for (int i = 0; i < n; i++) if (ids[i] == id) ops.push_back({XO_NUM, i, place, 0}); };
             // v: the victim; -2: none needed, two slots are free (cfg.fill); -1: the expert is not taken
-            const int v = waits && adm && urgent < cfg.urgent && m->home[x1] >= 0 && m->home[x2] >= 0 && m->slot[x2] < 0 ? (cfg.fill && m->free_slot.size() >= 2 ? -2 : victim()) : -1;
+            const int v = waits && adm && urgent < cfg.urgent && m->home[x1] >= 0 && m->home[x2] >= 0 && m->slot[x2] < 0 ? (cfg.fill && m->free_slot.size() >= 2 ? -2 : cfg.value ? lowest : victim()) : -1;
             if (waits && adm && v == -1) n_novictim++;
             if (v != -1 && cfg.lane) {                    // the lane computes this use: table words of the victim in front, both copies and their table words behind
                 if (v >= 0) del(v), m->drop(h2(v)), m->drop(h1(v));

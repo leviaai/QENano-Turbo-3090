@@ -21,6 +21,14 @@
 #define M5_LSTEP_FETCH(p) ((void)(p))
 #endif
 
+#if defined(M5_LSTEP_GNU) && defined(__x86_64__)
+#define M5_LSTEP_PAUSE() __builtin_ia32_pause()
+#elif defined(_M_X64)
+#define M5_LSTEP_PAUSE() _mm_pause()
+#else
+#define M5_LSTEP_PAUSE() ((void)0)
+#endif
+
 namespace m5 {
 namespace lstep {
 namespace {
@@ -77,53 +85,130 @@ void sums2_scalar(const Work& w, int k, int p, int32_t* acc) {
     }
 }
 #ifdef M5_LSTEP_VEC
-__attribute__((target("avx2"))) inline int32_t hsum(__m256i v) {
-    __m128i s = _mm_add_epi32(_mm256_castsi256_si128(v), _mm256_extracti128_si256(v, 1));
-    s = _mm_add_epi32(s, _mm_shuffle_epi32(s, 0x4e));
-    return _mm_cvtsi128_si32(_mm_add_epi32(s, _mm_shuffle_epi32(s, 0xb1)));
+// ---- AVX2 with FMA: the whole of a tile in vectors, as the AVX-512 form does it: sums, scales, the kernels' order, the activation, eight rows at a time
+#define T256 __attribute__((target("avx2,fma")))
+T256 inline __m256 e8y(__m256i bytes) { return _mm256_castsi256_ps(_mm256_slli_epi32(bytes, 23)); }
+// act() on eight rows as bf16 in 32-bit places; bad: rows whose tanh input is 0.6 or more
+T256 inline __m256i act256(__m256 s, float ew, int& bad) {
+    const __m256 x = _mm256_mul_ps(s, _mm256_set1_ps(0.0625f)), pos = _mm256_cmp_ps(x, _mm256_setzero_ps(), _CMP_GT_OQ), low = _mm256_cmp_ps(x, _mm256_set1_ps(TANH_LOW), _CMP_LT_OQ);
+    bad = _mm256_movemask_ps(_mm256_andnot_ps(low, pos));
+    const __m256 z = _mm256_mul_ps(x, x);
+    __m256 q = _mm256_fmadd_ps(z, _mm256_set1_ps(bfloat(0x3c80f082u)), _mm256_set1_ps(-0.052303962409496307373f));
+    q = _mm256_fmadd_ps(q, z, _mm256_set1_ps(0.1331529766321182251f));
+    q = _mm256_fmadd_ps(q, z, _mm256_set1_ps(-0.33332768082618713379f));
+    const __m256 t = _mm256_fmadd_ps(x, _mm256_mul_ps(q, z), x), a = _mm256_mul_ps(_mm256_set1_ps(16.f), t);
+    const __m256 r = _mm256_blendv_ps(_mm256_set1_ps(0.f * ew), _mm256_mul_ps(_mm256_mul_ps(a, a), _mm256_set1_ps(ew)), pos);
+    return _mm256_srli_epi32(_mm256_add_epi32(_mm256_castps_si256(r), _mm256_set1_epi32(0x8000)), 16);
 }
-__attribute__((target("avx2"))) void sums1_avx2(const Work& w, int tile, int32_t (&S)[16][NB1]) {
-    const __m256i lut = _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i*)TB.m2)), m4 = _mm256_set1_epi8(15), split = _mm256_setr_epi32(0, 2, 4, 6, 1, 3, 5, 7);
-    for (int b = 0; b < NB1; b++) {
-        const uint8_t* p = w1_block(w.u.w1, tile, b);
-        const __m256i xl = _mm256_load_si256((const __m256i*)w.xl[b]), xh = _mm256_load_si256((const __m256i*)w.xh[b]);
-        for (int g = 0; g < 8; g++) {
-            // 32 bytes: the rows g and g + 8, four bytes each in turn; behind the permute the row g lies in the low half
-            const __m256i v = _mm256_permutevar8x32_epi32(_mm256_loadu_si256((const __m256i*)(p + g * 32)), split);
-            const __m256i vl = _mm256_shuffle_epi8(lut, _mm256_and_si256(v, m4)), vh = _mm256_shuffle_epi8(lut, _mm256_and_si256(_mm256_srli_epi16(v, 4), m4));
-            const __m256i p0 = _mm256_add_epi32(_mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(vl)), xl), _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(vh)), xh));
-            const __m256i p1 = _mm256_add_epi32(_mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(vl, 1)), xl), _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(vh, 1)), xh));
-            S[g][b] = hsum(p0), S[g + 8][b] = hsum(p1);
+T256 bool w1_tiles_256(Work& w, int t0, int t1) {
+    const __m256i lut = _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i*)TB.m2)), m4 = _mm256_set1_epi8(15), ff = _mm256_set1_epi32(255);
+    alignas(32) int16_t xl[NB1][2][16], xh[NB1][2][16];    // a block's inputs beside 16 code bytes: column group t (four bytes) of the row g, then of the row g + 8
+    for (int b = 0; b < NB1; b++) for (int i = 0; i < 32; i++) { const int j = (i >> 3) * 4 + (i & 3); xl[b][i >> 4][i & 15] = w.xl[b][j], xh[b][i >> 4][i & 15] = w.xh[b][j]; }
+    int anybad = 0;
+    for (int tile = t0; tile < t1; tile++) {
+        __m256 v0[NB1], v1[NB1];                           // [block]: the rows 0..7 and 8..15 of the tile
+        for (int ch = 0; ch < NB1 / 8; ch++) {
+            const uint8_t* cp = w.u.w1 + (size_t)tile * W1_TILE + ch * W1_CHUNK;
+            for (int o = 0; o < W1_CHUNK; o += 64) M5_LSTEP_FETCH(cp + 2 * W1_CHUNK + o);
+            __m256i D[4];                                  // the scale bytes: D[block >> 1], dword g; byte wd x 2 + (block & 1)
+            {
+                __m256i r[4];
+                for (int j = 0; j < 4; j++) r[j] = _mm256_inserti128_si256(_mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)(cp + 2048 + 16 * j))), _mm_loadu_si128((const __m128i*)(cp + 2048 + 16 * (j + 4))), 1);
+                const __m256i a = _mm256_unpacklo_epi32(r[0], r[1]), b = _mm256_unpackhi_epi32(r[0], r[1]), c = _mm256_unpacklo_epi32(r[2], r[3]), d = _mm256_unpackhi_epi32(r[2], r[3]);
+                D[0] = _mm256_unpacklo_epi64(a, c), D[1] = _mm256_unpackhi_epi64(a, c), D[2] = _mm256_unpacklo_epi64(b, d), D[3] = _mm256_unpackhi_epi64(b, d);
+            }
+            for (int bb = 0; bb < 8; bb++) {
+                const int b = ch * 8 + bb;
+                const __m256i l0 = _mm256_load_si256((const __m256i*)xl[b][0]), l1 = _mm256_load_si256((const __m256i*)xl[b][1]), h0 = _mm256_load_si256((const __m256i*)xh[b][0]), h1 = _mm256_load_si256((const __m256i*)xh[b][1]);
+                __m256i P[8];                              // [g]: in each half [row g: two sums | row g + 8: two sums]
+                for (int g = 0; g < 8; g++) {
+                    const __m256i c = _mm256_loadu_si256((const __m256i*)(cp + bb * 256 + g * 32));
+                    const __m256i vl = _mm256_shuffle_epi8(lut, _mm256_and_si256(c, m4)), vh = _mm256_shuffle_epi8(lut, _mm256_and_si256(_mm256_srli_epi16(c, 4), m4));
+                    const __m256i p0 = _mm256_add_epi32(_mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(vl)), l0), _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(vh)), h0));
+                    const __m256i p1 = _mm256_add_epi32(_mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(vl, 1)), l1), _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(vh, 1)), h1));
+                    P[g] = _mm256_add_epi32(p0, p1);
+                }
+                const __m256i a = _mm256_hadd_epi32(P[0], P[1]), c = _mm256_hadd_epi32(P[2], P[3]), d = _mm256_hadd_epi32(P[4], P[5]), e = _mm256_hadd_epi32(P[6], P[7]);
+                const __m256 A = _mm256_castsi256_ps(_mm256_add_epi32(_mm256_permute2x128_si256(a, c, 0x20), _mm256_permute2x128_si256(a, c, 0x31)));   // g, g + 8, g + 1, g + 9 | g + 2, ..
+                const __m256 B = _mm256_castsi256_ps(_mm256_add_epi32(_mm256_permute2x128_si256(d, e, 0x20), _mm256_permute2x128_si256(d, e, 0x31)));
+                const __m256i s0 = _mm256_permute4x64_epi64(_mm256_castps_si256(_mm256_shuffle_ps(A, B, 0x88)), 0xd8), s1 = _mm256_permute4x64_epi64(_mm256_castps_si256(_mm256_shuffle_ps(A, B, 0xdd)), 0xd8);
+                const __m256i sc = (bb & 1) ? _mm256_srli_epi32(D[bb >> 1], 8) : D[bb >> 1];
+                const __m256 xs = _mm256_set1_ps(w.xs[b]);
+                v0[b] = _mm256_mul_ps(_mm256_mul_ps(_mm256_cvtepi32_ps(s0), xs), e8y(_mm256_and_si256(sc, ff)));
+                v1[b] = _mm256_mul_ps(_mm256_mul_ps(_mm256_cvtepi32_ps(s1), xs), e8y(_mm256_and_si256(_mm256_srli_epi32(sc, 16), ff)));
+            }
         }
+        int b0, b1;
+        const __m256 r0 = w1_order(v0, w.u.arm), r1 = w1_order(v1, w.u.arm);
+        const __m256i a0 = act256(r0, w.u.ew, b0), a1 = act256(r1, w.u.ew, b1);
+        _mm256_storeu_si256((__m256i*)(w.a16 + tile * 16), _mm256_permute4x64_epi64(_mm256_packus_epi32(a0, a1), 0xd8));
+        if (const int bad = b0 | b1 << 8) { alignas(32) float t[16]; _mm256_store_ps(t, r0), _mm256_store_ps(t + 8, r1); for (int r = 0; r < 16; r++) if (bad >> r & 1) w.a16[tile * 16 + r] = 0, pend(w, tile * 16 + r, t[r]); anybad = 1; }
     }
+    return !anybad;
 }
-__attribute__((target("avx2"))) void sums2_avx2(const Work& w, int k, int p, int32_t* acc) {
-    const uint8_t* base = w.u.w2 + (size_t)(k * NB2 + p) * W2_PIECE + 128;
+T256 void w2_tile_256(Work& w, int k) {
+    alignas(32) static thread_local float V[NB2 + 8][128] = {};   // [piece][place of the row in the tile]; the 8 behind stay zero
     const __m256i lut = _mm256_broadcastsi128_si256(_mm_loadu_si128((const __m128i*)TB.m2)), m4 = _mm256_set1_epi8(15);
-    __m256i a[16];                                         // two columns at a time: a[chunk x 2 + half], places by TB.pos
-    for (int i = 0; i < 16; i++) a[i] = _mm256_setzero_si256();
-    for (int n = 0; n < w.ncol[p]; n += 2) {
-        const int c0 = w.col[p][n], q0 = w.aq[32 * p + c0];
-        const bool two = n + 1 < w.ncol[p];
-        const int c1 = two ? w.col[p][n + 1] : c0, q1 = two ? w.aq[32 * p + c1] : 0;
-        const __m256i q = _mm256_set1_epi32((int)((uint32_t)(uint16_t)q0 | (uint32_t)(uint16_t)q1 << 16));
-        const uint8_t *pa = base + c0 * 64, *pb = base + c1 * 64;
-        for (int h = 0; h < 2; h++) {
-            const __m256i va = _mm256_loadu_si256((const __m256i*)(pa + 32 * h)), vb = _mm256_loadu_si256((const __m256i*)(pb + 32 * h));
-            const __m256i al = _mm256_shuffle_epi8(lut, _mm256_and_si256(va, m4)), ah = _mm256_shuffle_epi8(lut, _mm256_and_si256(_mm256_srli_epi16(va, 4), m4));
-            const __m256i bl = _mm256_shuffle_epi8(lut, _mm256_and_si256(vb, m4)), bh = _mm256_shuffle_epi8(lut, _mm256_and_si256(_mm256_srli_epi16(vb, 4), m4));
-            for (int half = 0; half < 2; half++) for (int nb = 0; nb < 2; nb++) {
-                const __m256i sa = nb ? ah : al, sb = nb ? bh : bl;
-                const __m256i wa = _mm256_cvtepi8_epi16(half ? _mm256_extracti128_si256(sa, 1) : _mm256_castsi256_si128(sa)), wb = _mm256_cvtepi8_epi16(half ? _mm256_extracti128_si256(sb, 1) : _mm256_castsi256_si128(sb));
-                const int ch = (h * 2 + half) * 2 + nb;
-                a[ch * 2] = _mm256_add_epi32(a[ch * 2], _mm256_madd_epi16(_mm256_unpacklo_epi16(wa, wb), q));
-                a[ch * 2 + 1] = _mm256_add_epi32(a[ch * 2 + 1], _mm256_madd_epi16(_mm256_unpackhi_epi16(wa, wb), q));
+    fetch2(w, k, 0), fetch2(w, k, 1), fetch2(w, k, 2);
+    for (int p = 0; p < NB2; p++) {
+        fetch2(w, k, p + 3);
+        const uint8_t *sc = w.u.w2 + (size_t)(k * NB2 + p) * W2_PIECE, *base = sc + 128;
+        const __m256 as = _mm256_set1_ps(w.as[p]);
+        const int nc = w.ncol[p];
+        for (int h = 0; h < 2; h++) {                      // 32 of a column's 64 bytes at a time: eight sums, all in registers
+            __m256i a[8];                                  // [(half x 2 + nibble) x 2 + lo / hi of the unpack]
+            for (int i = 0; i < 8; i++) a[i] = _mm256_setzero_si256();
+            for (int n = 0; n < nc; n += 2) {
+                const int c0 = w.col[p][n], c1 = n + 1 < nc ? w.col[p][n + 1] : c0, q0 = w.aq[32 * p + c0], q1 = n + 1 < nc ? w.aq[32 * p + c1] : 0;
+                const __m256i q = _mm256_set1_epi32((int)((uint32_t)(uint16_t)q0 | (uint32_t)(uint16_t)q1 << 16));
+                const __m256i va = _mm256_loadu_si256((const __m256i*)(base + c0 * 64 + 32 * h)), vb = _mm256_loadu_si256((const __m256i*)(base + c1 * 64 + 32 * h));
+                for (int nb = 0; nb < 2; nb++) {
+                    const __m256i sa = _mm256_shuffle_epi8(lut, _mm256_and_si256(nb ? _mm256_srli_epi16(va, 4) : va, m4)), sb = _mm256_shuffle_epi8(lut, _mm256_and_si256(nb ? _mm256_srli_epi16(vb, 4) : vb, m4));
+                    // pairs (a, b) of the bytes 0..7 | 16..23 and 8..15 | 24..31
+                    const __m256i lo = _mm256_unpacklo_epi8(sa, sb), hi = _mm256_unpackhi_epi8(sa, sb);
+                    a[nb * 4] = _mm256_add_epi32(a[nb * 4], _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(lo)), q));                 // bytes 0..7
+                    a[nb * 4 + 1] = _mm256_add_epi32(a[nb * 4 + 1], _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_castsi256_si128(hi)), q));         // 8..15
+                    a[nb * 4 + 2] = _mm256_add_epi32(a[nb * 4 + 2], _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(lo, 1)), q));    // 16..23
+                    a[nb * 4 + 3] = _mm256_add_epi32(a[nb * 4 + 3], _mm256_madd_epi16(_mm256_cvtepi8_epi16(_mm256_extracti128_si256(hi, 1)), q));    // 24..31
+                }
+            }
+            for (int j = 0; j < 4; j++) {                  // bytes 8 j .. 8 j + 7 of this half: the places 2 x byte + nibble
+                const __m256i lo = _mm256_unpacklo_epi32(a[j], a[4 + j]), hi = _mm256_unpackhi_epi32(a[j], a[4 + j]);
+                const __m256i o[2] = {_mm256_permute2x128_si256(lo, hi, 0x20), _mm256_permute2x128_si256(lo, hi, 0x31)};
+                for (int z = 0; z < 2; z++) {
+                    const int at = 64 * h + 16 * j + 8 * z;
+                    _mm256_store_ps(V[p] + at, _mm256_mul_ps(_mm256_mul_ps(_mm256_cvtepi32_ps(o[z]), as), e8y(_mm256_cvtepu8_epi32(_mm_loadl_epi64((const __m128i*)(sc + at))))));
+                }
             }
         }
     }
-    alignas(32) int32_t t[128];
-    for (int i = 0; i < 16; i++) _mm256_store_si256((__m256i*)(t + 8 * i), a[i]);
-    for (int i = 0; i < 128; i++) acc[TB.pos[i]] = t[i];
+    for (int g = 0; g < 16; g++) {
+        __m256 v[NB2 + 8];
+        for (int p = 0; p < NB2 + 8; p++) v[p] = _mm256_load_ps(V[p] + 8 * g);
+        alignas(32) float t[8];
+        _mm256_store_ps(t, w2_order(v, NB2, w.u.arm));
+        for (int i = 0; i < 8; i++) w.u.part[k * 128 + crow4(8 * g + i)] = t[i];
+    }
+}
+// grid_block of 32 values that are bf16 (8 significant bits: every grid value fits fp16's 11, the slow way through fp16_round is never taken)
+T256 bool grid32_256(const float* v, float& step, int32_t* q) {
+    const __m256 sg = _mm256_set1_ps(-0.f);
+    __m256 m8 = _mm256_setzero_ps();
+    for (int i = 0; i < 32; i += 8) m8 = _mm256_max_ps(_mm256_andnot_ps(sg, _mm256_loadu_ps(v + i)), m8);   // (a NaN is dropped, as fmaxf does)
+    alignas(32) float t[8]; float m = 0.f;
+    _mm256_store_ps(t, m8);
+    for (float x : t) m = x > m ? x : m;
+    const int e = (int)((fbits(m) >> 23) & 255u);
+    const uint32_t gb = (uint32_t)(e - 14 > 103 ? e - 14 : 103) << 23;
+    step = bfloat(gb);
+    const __m256 inv = _mm256_set1_ps(bfloat((254u << 23) - gb));
+    __m256i over = _mm256_setzero_si256();
+    for (int i = 0; i < 32; i += 8) {
+        const __m256i k = _mm256_cvtps_epi32(_mm256_mul_ps(_mm256_loadu_ps(v + i), inv));
+        over = _mm256_or_si256(over, _mm256_or_si256(_mm256_cmpgt_epi32(k, _mm256_set1_epi32(32767)), _mm256_cmpgt_epi32(_mm256_set1_epi32(-32767), k)));
+        _mm256_storeu_si256((__m256i*)(q + i), k);
+    }
+    return m < 65520.f && _mm256_testz_si256(over, over);
 }
 
 // ---- AVX-512: the sums four rows of a block at a time, and everything behind them sixteen rows at a time (the same products and sums in every row: w1_order, w2_order on vectors)
@@ -228,7 +313,7 @@ T512 void w2_tile_512(Work& w, int k) {
 
 bool form_has(Form f) {
 #ifdef M5_LSTEP_VEC
-    if (f == AVX2) return __builtin_cpu_supports("avx2");
+    if (f == AVX2) return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
     if (f == AVX512) return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") && __builtin_cpu_supports("avx512dq") && __builtin_cpu_supports("avx512vl") && __builtin_cpu_supports("fma");
 #endif
     return f == SCALAR;
@@ -237,30 +322,42 @@ Form form_best() { return form_has(AVX512) ? AVX512 : form_has(AVX2) ? AVX2 : SC
 const char* form_name(Form f) { return f == AVX512 ? "AVX-512" : f == AVX2 ? "AVX2" : "scalar"; }
 
 static bool grid2(Work& w);
-void begin(Work& w, const Use& u, int n) {
-    w.u = u, w.bad.store(0), w.left1.store(n), w.live = false, w.need_act = false, w.np.store(0);
+static inline bool grid32(const float* v, float& step, int32_t* q) {
+#ifdef M5_LSTEP_VEC
+    static const bool vec = form_has(AVX2);
+    if (vec) return grid32_256(v, step, q);
+#endif
+    return grid_block(v, 32, step, q);
+}
+void begin(Work& w, const Use& u, int n) { w.u = u, w.bad.store(0), w.left1.store(n), w.live = false, w.need_act = false, w.np.store(0), w.prep.store(0, std::memory_order_release); }
+// the latents onto the grid: by the part of w1 that comes first (14 us a use on the submitter's thread before: 0.3 ms of a layer of 20 uses, one after the other)
+static void prepare(Work& w) {
+    if (w.prep.load(std::memory_order_acquire) == 2) return;
+    int z = 0;
+    if (!w.prep.compare_exchange_strong(z, 1)) { while (w.prep.load(std::memory_order_acquire) != 2) M5_LSTEP_PAUSE(); return; }
+    const Use& u = w.u;
     float v[LATS]; int32_t q[32]; float step;
     for (int c = 0; c < LATS; c++) v[c] = b2f(u.lat[c]);
     bool ok = true;
     for (int b = 0; b < NB1; b++) {
-        ok &= grid_block(v + 32 * b, 32, step, q);
+        ok &= grid32(v + 32 * b, step, q);
         w.xs[b] = step * 0x1p-15f;
         for (int i = 0; i < 16; i++) w.xl[b][i] = (int16_t)q[TB.xcol[0][i]], w.xh[b][i] = (int16_t)q[TB.xcol[1][i]];
     }
     if (!ok) w.bad.store(CARD_RANGE);
+    w.prep.store(2, std::memory_order_release);
 }
 static void w1_rows(Work& w, int k, int n, Form f) {
+    prepare(w);
     if (w.bad.load(std::memory_order_relaxed) & CARD_RANGE) return;
     const int t0 = ROWS / 16 * k / n, t1 = ROWS / 16 * (k + 1) / n;
     bool fine = true;
 #ifdef M5_LSTEP_VEC
     if (f == AVX512) { if (!w1_tiles_512(w, t0, t1)) w.bad.fetch_or(CARD_TANH); return; }   // (it has noted the rows: pend)
+    if (f == AVX2) { if (!w1_tiles_256(w, t0, t1)) w.bad.fetch_or(CARD_TANH); return; }
 #endif
     for (int tile = t0; tile < t1; tile++) {
         int32_t S[16][NB1];
-#ifdef M5_LSTEP_VEC
-        if (f == AVX2) sums1_avx2(w, tile, S); else
-#endif
         sums1_scalar(w, tile, S);
         for (int row = 0; row < 16; row++) {
             float v[NB1];
@@ -285,7 +382,7 @@ static bool grid2(Work& w) {
     for (int p = 0; p < NB2; p++) {
         for (int i = 0; i < 32; i++) v[i] = b2f(w.a16[32 * p + i]);
         float step;
-        ok &= grid_block(v, 32, step, q);
+        ok &= grid32(v, step, q);
         w.as[p] = step * 0x1p-15f;
         int n = 0;
         for (int i = 0; i < 32; i++) { w.aq[32 * p + i] = (int16_t)q[i]; if (q[i]) w.col[p][n++] = (uint8_t)i; }
@@ -311,6 +408,7 @@ void resolve(Work& w, const float* act2) {
 void w2_part(Work& w, int k, Form f) {
 #ifdef M5_LSTEP_VEC
     if (f == AVX512) { w2_tile_512(w, k); return; }
+    if (f == AVX2) { w2_tile_256(w, k); return; }
 #endif
     static thread_local float V[128][NB2 + 8];            // [row of the tile][piece]: the piece's exact sum times its scale; zero behind the last piece
     for (int r = 0; r < 128; r++) for (int p = NB2; p < NB2 + 8; p++) V[r][p] = 0.f;
@@ -318,9 +416,6 @@ void w2_part(Work& w, int k, Form f) {
     for (int p = 0; p < NB2; p++) {
         fetch2(w, k, p + 3);
         int32_t acc[128];
-#ifdef M5_LSTEP_VEC
-        if (f == AVX2) sums2_avx2(w, k, p, acc); else
-#endif
         sums2_scalar(w, k, p, acc);
         const uint8_t* sc = w.u.w2 + (size_t)(k * NB2 + p) * W2_PIECE;
         for (int i = 0; i < 128; i++) V[crow4(i)][p] = ((float)acc[i] * w.as[p]) * e8(sc[i]);

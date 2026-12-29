@@ -17,7 +17,7 @@ from core import runtime
 from core.detok import LpText
 from core.history import LATER
 from core.job import Cancelled
-from core.request import (InputError, OMITTED_NOTE, OMITTED_PARTS, UNSUPPORTED_PARTS, anthropic_kwargs, bad_param, content_parts,
+from core.request import (InputError, OMITTED_NOTE, OMITTED_PARTS, UNSUPPORTED_PARTS, anthropic_kwargs, bad_param, content_parts, other_model,
                           guard_budget, image_part, no_part, video_part, reply_thinking, request_shape_error, structured, template_kwargs,
                           tool_choice_of)
 from core.runtime import KEEPALIVE, keepalive_due, stamped
@@ -336,6 +336,9 @@ def add_routes(app, gen, args, model_name):
         if bad:
             return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": bad[1]}},
                                 status_code=400)
+        other = other_model(body, model_name)
+        if other:
+            return JSONResponse({"type": "error", "error": {"type": "not_found_error", "message": other}}, status_code=404)
         try:
             kw = gen.effort_rules.client_effort(template_kwargs(body, args.think, args.reasoning_effort,
                                                                 anthropic=True, off=gen.effort_rules.off))
@@ -359,6 +362,9 @@ def add_routes(app, gen, args, model_name):
         if bad:
             return JSONResponse({"type": "error", "error": {"type": "invalid_request_error", "message": bad[1]}},
                                 status_code=400)
+        other = other_model(body, model_name)
+        if other:
+            return JSONResponse({"type": "error", "error": {"type": "not_found_error", "message": other}}, status_code=404)
         gen.param_notes.check(body)  # [feature-matrix]
         bad = bad_param(body, "stop_sequences", ("max_tokens", "temperature", "top_p", "top_k", "seed", "presence_penalty", "frequency_penalty"))
         if bad:

@@ -6,7 +6,7 @@ import re
 from features import tool_choice
 from features.grammar import GrammarError, schema_of
 import formats
-from qe_env import env_str
+from qe_env import env_int, env_str
 
 
 def logprob_params(body):
@@ -96,6 +96,16 @@ def guard_budget(ids, budget, src):
     if not g or not g.get("think"):
         return budget, src
     return (g["think"] if budget is None else min(budget, g["think"])), "loop_guard"
+
+
+def other_model(body, served):
+    """QE_STRICT_MODEL=1 (opt-in): the refusal for a request that names a model this server does not serve, else None. With fine-tunes of one
+    base behind one address a request for one of them must never be answered by another. No name at all, or an alias of
+    QE_EFFORT_BY_MODEL, is served."""
+    name = body.get("model")
+    if not env_int("QE_STRICT_MODEL", 0) or name in (None, "", served) or model_effort(name) is not None:
+        return None
+    return f"The model {str(name)[:200]!r} is not served here; this server has {served!r}"
 
 
 def model_effort(name):

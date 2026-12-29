@@ -159,9 +159,7 @@ template <bool HALF = false, int POOL = 6320> struct Gather {   // HALF: the lat
                 if (tb.xw) m1 = __ballot_sync(0xffffffffu, lane < TOPK && (int)(z & 0xffffu) >= tb.h0), ms = __popc(m1) + __popc(__ballot_sync(0xffffffffu, lane < TOPK && (int)(z >> 16) >= tb.h0));
                 if (tb.xw && tb.lane) {                   // the lane of a step: a use with a half at a home is the processor's, but those the count rule leaves to the card (moe_lane_words.h)
                     const unsigned mk = __ballot_sync(0xffffffffu, lane < TOPK && ((int)(z & 0xffffu) >= tb.h0 || (int)(z >> 16) >= tb.h0));
-                    constexpr int KE = lwords::KEEP_EVERY;   // card_keeps(rank, m), written out: a host function
-                    const int rank = __popc(mk & ((1u << lane) - 1u)), m = __popc(mk);
-                    sk = __ballot_sync(0xffffffffu, (mk >> lane & 1u) && !(KE > 0 && m >= KE && rank % (KE > 0 ? KE : 1) == KE - 1));
+                    sk = __ballot_sync(0xffffffffu, (mk >> lane & 1u) && __popc(mk & ((1u << lane) - 1u)) < lane_part(__popc(mk), tb.lane));   // (mk has bits below TOPK only)
                 }
                 if (lane < TOPK) tb.n1[row * ISS + lane] = (int)(z & 0xffffu) | (sk >> lane & 1u ? XL_SKIP : 0), tb.n2[row * ISS + lane] = (int)(z >> 16) | (sk >> lane & 1u ? XL_SKIP : 0);
                 // the record: ids, the step's tag and the count | tag << 8 by ONE store of the warp into one line of 64 bytes, so that a reader who finds the tag in words 10 and 11 has this step's ids

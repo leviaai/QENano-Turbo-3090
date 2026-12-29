@@ -22,6 +22,7 @@ for a in $(echo "$ARCHS" | tr ';,' '  ' | tr -s ' \n' '\n' | sort -nu); do AR="$
 echo "code for:$AR"
 NV="$NVCC -O3 -std=c++20 $AR -ccbin $CXX $DEF ${EXTRA:-}"
 $CXX -O2 -std=c++20 -c ../../common/load_safetensors.cpp -o "$OUT/m5_safetensors.o"
+$CXX -O3 -std=c++20 -fPIC -c load_lora.cpp -o "$OUT/m5_lora.o"   # M5_ADAPTER (load_lora.h)
 $CXX -O2 -std=c++20 $DEF -c main.cpp -o "$OUT/m5_main.o"
 $CXX -O2 -std=c++20 -fPIC -c ../../common/load_safetensors.cpp -o "$OUT/m5_safetensors_pic.o"
 for f in capi capi_srv capi_cache; do $CXX -O2 -std=c++20 $DEF -fPIC -c $f.cpp -o "$OUT/m5_$f.o"; done
@@ -31,10 +32,10 @@ $CXX -O2 -std=c++20 -ffp-contract=off $DEF -fPIC -c moe_lane_step.cpp -o "$OUT/m
 $NV -Xcompiler -O2,-fPIC -w -c exchange_comm.cu -o "$OUT/m5_comm.o"   # the shared start-up choice of P2P or host memory
 one() {   # one TARGET DEFINES
     $NV $2 -lineinfo -Xcompiler -O2,-fPIC -c engine.cu -o "$OUT/$1.o"
-    $NV "$OUT/$1.o" "$OUT/m5_comm.o" "$OUT/m5_main.o" "$OUT/m5_safetensors.o" "$OUT/m5_moe_lane.o" "$OUT/m5_moe_lane_step.o" -lpthread -lcuda -ldl -o "$OUT/$1"
+    $NV "$OUT/$1.o" "$OUT/m5_comm.o" "$OUT/m5_main.o" "$OUT/m5_safetensors.o" "$OUT/m5_moe_lane.o" "$OUT/m5_moe_lane_step.o" "$OUT/m5_lora.o" -lpthread -lcuda -ldl -o "$OUT/$1"
     echo "built $OUT/$1"
     [ "$1" = m5_run ] || return 0
-    $NV -shared "$OUT/$1.o" "$OUT/m5_comm.o" "$OUT"/m5_capi*.o "$OUT/m5_safetensors_pic.o" "$OUT/m5_moe_lane.o" "$OUT/m5_moe_lane_step.o" -lpthread -lcuda -ldl -o "$OUT/libqmistral5.so"
+    $NV -shared "$OUT/$1.o" "$OUT/m5_comm.o" "$OUT"/m5_capi*.o "$OUT/m5_safetensors_pic.o" "$OUT/m5_moe_lane.o" "$OUT/m5_moe_lane_step.o" "$OUT/m5_lora.o" -lpthread -lcuda -ldl -o "$OUT/libqmistral5.so"
     echo "built $OUT/libqmistral5.so"
 }
 one m5_run "" &

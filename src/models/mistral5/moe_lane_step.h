@@ -231,6 +231,7 @@ struct Work {                                             // a use in flight; be
     float xs[NB1];                                        // a block's step x 2^-15
     uint16_t a16[ROWS];                                   // the activations
     std::atomic<uint8_t> bad{0};                          // flags of the w1 parts
+    std::atomic<int> prep{0};                             // the latents on their grid: 0 not yet, 1 a part is at it, 2 done (prepare)
     std::atomic<int> left1{0};                            // w1 parts that have not returned
     bool live = false;                                    // behind the last w1 part: the use is not flagged, its w2 parts may run
     // rows of w1 whose tanh input is 0.6 or more (about one use in 6,700 has one): the card's own activation of their sums is asked for between the two lists (resolve)
@@ -262,11 +263,11 @@ struct Batch {
     // threads: of the pool; w1 of a use is cut so that all uses together make about twice as many parts
     int begin(const Use* u, int n_, int threads, Form f_) {
         n = n_ < MAXU ? n_ : MAXU, f = f_, nlive = 0;
-        n1 = n ? 2 * threads / n : 1, n1 = n1 < 1 ? 1 : n1 > W1_PARTS ? W1_PARTS : n1;
+        n1 = n ? (3 * threads + n - 1) / n : 1, n1 = n1 < 1 ? 1 : n1 > W1_PARTS ? W1_PARTS : n1;   // (20 uses on 16 threads as 20 parts: a second round in which 12 threads wait)
         for (int i = 0; i < n; i++) lstep::begin(w[i], u[i], n1);
         return n * n1;                                    // parts of the first list
     }
-    static void call1(void* c, int p) { Batch& b = *(Batch*)c; w1_part(b.w[p / b.n1], p % b.n1, b.n1, b.f); }
+    static void call1(void* c, int p) { Batch& b = *(Batch*)c; w1_part(b.w[p % b.n], p / b.n, b.n1, b.f); }   // the first part of every use first: they prepare the uses side by side
     // behind the first list's ready word: parts of the second. act(ctx, s, a, n): the card's own act2 of n row sums (Engine::Impl::lane_act; blocking); without it such a use ends
     int mid(void (*act)(void*, const float*, float*, int) = nullptr, void* actx = nullptr) {
         nlive = errors = asked = 0;

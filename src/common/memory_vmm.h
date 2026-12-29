@@ -38,6 +38,7 @@ inline bool supported_host(int dev) {
     return a && b;
 }
 
+constexpr int HOST_ANY = 1 << 30;   // as host_numa of map_chunks and host_access: host memory wherever the driver puts it
 struct Range {
     char* base = nullptr;
     size_t chunk = 0, total = 0;
@@ -115,6 +116,7 @@ struct Range {
         if (host_numa >= 0) {
             pr.location.type = CU_MEM_LOCATION_TYPE_HOST_NUMA;
             pr.location.id = host_numa;
+            if (host_numa == HOST_ANY) pr.location.type = CU_MEM_LOCATION_TYPE_HOST, pr.location.id = 0;
         }
         std::vector<CUmemAccessDesc> ad;  // this card and the cards with peer access to it
         int nd = 0;
@@ -159,6 +161,7 @@ struct Range {
     bool host_access(size_t i0, size_t i1, int host_numa) {
         CUmemAccessDesc ad[2] = {};
         ad[0].location.type = CU_MEM_LOCATION_TYPE_HOST_NUMA, ad[0].location.id = host_numa, ad[0].flags = CU_MEM_ACCESS_FLAGS_PROT_READWRITE;
+        if (host_numa == HOST_ANY) ad[0].location.type = CU_MEM_LOCATION_TYPE_HOST, ad[0].location.id = 0;
         ad[1].location.type = CU_MEM_LOCATION_TYPE_DEVICE, ad[1].location.id = dev, ad[1].flags = CU_MEM_ACCESS_FLAGS_PROT_READWRITE;
         for (size_t i = i0; i < std::min(ch.size(), i1); i++) {
             if (!ch[i]) continue;

@@ -240,7 +240,7 @@ struct Engine::Impl {
     static bool home_readable(const char* p);
     // The lane of a step (moe_placer.cuh, M5_LANE_STEP): the rows' latents and expert weights of every layer in host memory that the router's job writes ([layer][Config::rows][LAT] bf16 by column,
     // [layer][Config::rows][TOPK]); xlane_step: the placer runs it (set at its start: then the kernels leave lane uses out, and the placer answers every layer that has one)
-    bf16* xlatr = nullptr; float* xew = nullptr; bool xlane_step = false;
+    bf16* xlatr = nullptr; float* xew = nullptr; bool xlane_step = false; int xlane_share = 16;   // xlane_share: M5_LANE_SHARE, of 16 parts of the missing experts those that the processor computes
     // The defaults of one card's steps behind the base (each a switch that turns it off): the exchange of experts, also in steps of several rows; prompts: the staging and the processor lane
     // (not on Windows: host access to the homes is not measured there). The staging keeps no slots free (that cost every reply 10 %): when a chunk of M5_STAGE_MIN tokens or more begins it borrows 960 from the exchange (placer_lend: the least recently used experts that keep their homes), and the exchange takes them again behind the prompt. Without the exchange, or with M5_XFREE set, as before
 #ifdef _WIN32
@@ -300,7 +300,7 @@ struct Engine::Impl {
         if (xrec && !c.pass && c.r == 0 && &c == &this->c[0]) p.rec = xrec + (l.xt - xtab[0]) / (NEXP * 2) * cfg.rows * ISS, p.step = &c.ctl->step, p.rstr = xrec_str();
         if (xw && p.rec && lists && (l.xt - xtab[0]) / (NEXP * 2) < xlayers - (cfg.mtp != 0)) p.h0 = xh0, p.xw = xw + (l.xt - xtab[0]) / (NEXP * 2) * XW;
         if (xw && xun && p.rec && !lists && (l.xt - xtab[0]) / (NEXP * 2) < xlayers - (cfg.mtp != 0)) p.h0 = xh0, p.xw = xw + (l.xt - xtab[0]) / (NEXP * 2) * XW, p.xun = xun + (l.xt - xtab[0]) / (NEXP * 2) * XUN;   // steps of several rows   // steps of one row for now
-        if (p.xw && xlane_step) p.lane = 1;
+        if (p.xw && xlane_step) p.lane = xlane_share;
         return p;
     }
     std::string route_stats() const;  // step.cuh
@@ -375,7 +375,7 @@ struct Engine::Impl {
     ~Impl();
     bool pf_owner() const;            // prefill.cuh: the owner of a token computes its router and decay rows for all cards
     // load_own.cuh: it computes its feed-forward and the GDP's output projection alone. own: what of it is loaded, OWN_* bits; ck: the checkpoint, open until that is decided
-    int own = 0; bool heat_room = false; std::unique_ptr<SafeTensors> ck;   // heat_room: as many experts lie in host RAM as everything else needs room, own_room() included
+    int own = 0; bool heat_room = false; LoraMerged lora; std::unique_ptr<SafeTensors> ck;   // heat_room: as many experts lie in host RAM as everything else needs room, own_room() included
     bool own_can() const; u64 own_room(int r) const; int own_plan(const std::function<u64(int)>& later); void load_own(int what, bool keep);
     void load();
     void load_card(const SafeTensors& st, int r);

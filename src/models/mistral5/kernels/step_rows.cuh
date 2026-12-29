@@ -33,7 +33,7 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
     static constexpr int RU = MAXR;
     DI void run(int, int, u64*) const {
         constexpr int N = (TOPK * MAXR + 15) / 16 * 16;
-        struct Sm { uint4 key[N / 4], srt[N / 4]; int at[N + 1], hs, od[KEEP ? 2 * KEEPS : 1]; };   // at: the place where entry u starts
+        struct Sm { uint4 key[N / 4], srt[N / 4]; int at[N + 1], hs, od[KEEP ? 2 * KEEPS : 1]; unsigned ln[16]; };   // at: the place where entry u starts
         static_assert(sizeof(Sm) <= POOL);
         Sm& sm = *(Sm*)shared_pool<POOL>();
         uint4 *key_ = sm.key, *srt_ = sm.srt;
@@ -84,13 +84,42 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
             __syncthreads();
             keep_pick(kp, (int*)key, sm.od, sm.od + KEEPS, all);
         }
+        // the processor's experts of this layer (moe_tab.cuh, lane_part): one bit each in ln. key is free (KEEP and XTAB exclude each other): rows << 16 | 0xffff - expert of a missing one, at its first entry
+#ifdef M5_XTAB_ON
+        const bool lane_on = tb.lane && tb.xw;
+        if (lane_on) {
+            for (int i = t; i < 16; i += T) sm.ln[i] = 0u;
+            for (int u = t; u < all; u += T) {
+                const int f = at[u], ex = (int)(srt[f] >> 16);
+                const unsigned both = tab_both(tb.t, ex);
+                unsigned k = 0u;
+                if (((int)(both & 0xffffu) >= tb.h0 || (int)(both >> 16) >= tb.h0) && (f == 0 || (int)(srt[f - 1] >> 16) != ex)) {
+                    int c = 1;
+                    while (f + c < n && (int)(srt[f + c] >> 16) == ex) c++;
+                    k = (unsigned)c << 16 | (unsigned)(0xffff - ex);
+                }
+                key[u] = k;
+            }
+            __syncthreads();
+            for (int u = t; u < all; u += T) {
+                const unsigned k = key[u];
+                if (!k) continue;
+                int r = 0, m = 0;
+                for (int v = 0; v < all; v++) r += key[v] > k, m += key[v] != 0u;
+                const int ex = 0xffff - (int)(k & 0xffffu);
+                if (r >= m - lane_part(m, tb.lane)) atomicOr(&sm.ln[ex >> 5], 1u << (ex & 31));
+            }
+            __syncthreads();
+        }
+        auto lanes = [&](int ex) { return lane_on && (sm.ln[ex >> 5] >> (ex & 31) & 1u); };
+#endif
         for (int u = t; u < n; u += T) {
             if (u >= all) { un->id[u] = -1; continue; }
             const int f = at[u], e = at[u + 1];
             unsigned both = 0u, mark = 0u;                // XTAB: the entry's places; a lane use (moe_tab.cuh): w1 from place 0, a slot, and nothing stored by the w2 job
 #ifdef M5_XTAB_ON
             both = tab_both(tb.t, (int)(srt[f] >> 16));
-            if (tb.lane && tb.xw && ((int)(both & 0xffffu) >= tb.h0 || (int)(both >> 16) >= tb.h0)) both = 0u, mark = (unsigned)XL_ORD;
+            if (lanes((int)(srt[f] >> 16))) both = 0u, mark = (unsigned)XL_ORD;
 #endif
             un->id[u] = XTAB ? (int)(both & 0xffffu) : keep ? (int)key[u] : (int)(srt[f] >> 16);
 #pragma unroll
@@ -104,7 +133,7 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
             for (int u = t; u < all; u += T) {
                 const int ex = (int)(srt[at[u]] >> 16);
                 const unsigned both = tab_both(tb.t, ex);
-                tb.xun[XUN0 + u] = ex, ms += (int)(both & 0xffffu) >= tb.h0 || (int)(both >> 16) >= tb.h0;
+                tb.xun[XUN0 + u] = ex, ms += (int)(both & 0xffffu) >= tb.h0 || (int)(both >> 16) >= tb.h0 ? (lanes(ex) ? 0x10001 : 1) : 0;   // low half: entries with a half in no slot; high half: of them the lane's
             }
             __syncthreads();
             if (t == 0) hs = 0;
@@ -114,9 +143,9 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
             __syncthreads();
             if (t == 0) {
                 const unsigned tag = *tb.step;
-                tb.xw[9] = hs && tb.lane ? tag : 0u;      // the lane of a step: the sum of the ten waits for the second ready word; the w1 job for nothing
+                tb.xw[9] = hs >> 16 ? tag : 0u;      // the lane of a step: the sum of the ten waits for the second ready word; the w1 job for nothing
                 *(volatile unsigned*)tb.xw = hs && !tb.lane ? tag : 0u;
-                tb.xun[1] = all, tb.xun[2] = hs;
+                tb.xun[1] = all, tb.xun[2] = hs & 0xffff;
                 __threadfence_system();
                 tb.xun[0] = (int)tag;
                 __threadfence_system();
@@ -132,7 +161,7 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
                 if (tb.xw) for (int j = 0; j < TOPK; j++) {
                     const unsigned both = tab_both(tb.t, ids[rw * ISS + j]);
                     const bool a = (int)(both & 0xffffu) >= tb.h0, b = (int)(both >> 16) >= tb.h0;
-                    cnt += a + b, mk |= (unsigned)(tb.lane && (a || b)) << j;   // (steps of several rows: every use with a half at a home is the lane's; the count rule is for one row)
+                    cnt += a + b, mk |= (unsigned)(lanes(ids[rw * ISS + j])) << j;
                 }
                 q[TOPK + 1] = (int)(cnt | mk << 6 | (tag & 0xffffu) << 16);
             }

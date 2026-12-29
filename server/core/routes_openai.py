@@ -11,7 +11,7 @@ from core import runtime
 from core.detok import LpText
 from core.history import once
 from core.job import Cancelled
-from core.request import (InputError, bad_param, content_parts, guard_budget, logprob_params, reasoning_excluded,
+from core.request import (InputError, bad_param, content_parts, guard_budget, logprob_params, other_model, reasoning_excluded,
                           reply_thinking, request_shape_error, structured, template_kwargs, tool_choice_of)
 from core.runtime import KEEPALIVE, REQ_PROF, STEP_PROF, _pc, keepalive_due, stamped
 from core.stats import log_stats, timings
@@ -62,6 +62,9 @@ def add_routes(app, gen, args, model_name):
         if bad:
             return JSONResponse({"error": {"message": bad[1], "type": "invalid_request_error", "param": bad[0]}},
                                 status_code=400)
+        other = other_model(body, model_name)
+        if other:
+            return JSONResponse({"error": {"message": other, "type": "invalid_request_error", "param": "model", "code": "model_not_found"}}, status_code=404)
         gen.param_notes.check(body)  # [feature-matrix] unsupported parameters: one log line each per process
         bad = bad_param(body, "stop", ("max_completion_tokens", "max_tokens", "temperature", "top_p", "top_k", "min_p", "seed",
                                        "presence_penalty", "frequency_penalty"))

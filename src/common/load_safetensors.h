@@ -49,6 +49,7 @@ public:
     ~SafeTensors();
     bool has(const std::string& name) const { return tensors_.count(name) != 0; }
     const TensorInfo& get(const std::string& name) const;
+    std::vector<std::string> names() const { std::vector<std::string> v; for (const auto& t : tensors_) v.push_back(t.first); return v; }
     // a tensor that lives elsewhere (another container mapped by the caller, which keeps the memory alive), e.g. the
     // DSV4 engine's GGUF mode; replaces an entry of the same name
     void put(const std::string& name, const TensorInfo& t) { tensors_[name] = t; }

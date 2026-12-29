@@ -101,13 +101,41 @@ void Engine::Impl::xtab_load(Stager& sg, const Ckpt& ck, int r, const std::vecto
                     r, P - h0, hb / GIBF, ONE_HOST_FREE, pins.room / GIBF, qe_hostmem::available() / GIBF);
             pins.take(hb, -1e18);
         }
-        MCHECK(g.map_chunks(chh, nc, k.s, nullptr, false, numa), "card %d: no host memory (NUMA node %d) for %d homes of routed experts", r, numa, P - h0);
+        // M5_HOME_ANY=1: the driver chooses where the homes lie, not only on the card's NUMA node: on a machine with several nodes a socket the card read such memory at 23 to 25 GB/s and its own
+        // node's at 17.6 (tests/numa_probe.cpp of the lab). 0 (default): on the card's node
+        const int where = env_int("M5_HOME_ANY", 0) ? qe_vmm::HOST_ANY : numa;
+        // M5_HOME_NODES=0,1,2,3 (needs M5_HOME_ANY=1): the chunks in turn from a thread that runs on the processors of these nodes: the kernel takes the driver's pages from the node of the
+        // thread that asks. For containers that may not set a memory policy. The card and the processors then read the homes over the memory channels of all these nodes
+        std::vector<cpu_set_t> on;
+        cpu_set_t was;
+        CPU_ZERO(&was);
+        if (const char* t = getenv("M5_HOME_NODES"); t && *t && where == qe_vmm::HOST_ANY && !sched_getaffinity(0, sizeof was, &was)) {
+            std::stringstream ss(t);
+            for (std::string x; std::getline(ss, x, ',');) {
+                cpu_set_t c;
+                CPU_ZERO(&c);
+                std::ifstream l("/sys/devices/system/node/node" + std::to_string(atoi(x.c_str())) + "/cpulist");
+                for (std::string p; std::getline(l, p, ',');) { int lo = 0, hi = 0; const int n = sscanf(p.c_str(), "%d-%d", &lo, &hi); for (int i = lo; n > 0 && i <= (n > 1 ? hi : lo); i++) if (i < CPU_SETSIZE && CPU_ISSET(i, &was)) CPU_SET(i, &c); }
+                MCHECK(CPU_COUNT(&c) > 0, "M5_HOME_NODES: this process may use no processor of node %s", x.c_str());
+                on.push_back(c);
+            }
+        }
+        if (on.empty()) MCHECK(g.map_chunks(chh, nc, k.s, nullptr, false, where), "card %d: no host memory (NUMA node %d) for %d homes of routed experts", r, numa, P - h0);
+        else {
+            bool ok = true;
+            for (u64 i = chh; i < nc && ok; i += 16) {        // 32 MB a turn: the two halves of an expert mostly on one node
+                sched_setaffinity(0, sizeof(cpu_set_t), &on[(i - chh) / 16 % on.size()]);
+                ok = g.map_chunks(i, std::min<u64>(i + 16, nc), k.s, nullptr, false, where);
+            }
+            sched_setaffinity(0, sizeof was, &was);
+            MCHECK(ok, "card %d: no host memory for %d homes of routed experts (M5_HOME_NODES)", r, P - h0);
+        }
         // the processor lane reads the homes where they lie. Asked for only where its vector forms run (M5_LANE=2: with the scalar form too, for tests); then every chunk is probed through the
         // kernel (home_readable: a page the host cannot read comes back as an error, not as a fault), and two homes are compared with a copy at the load's end
         if (lane_wanted() || lane_step_wanted()) {
             if (lane::form_best() == lane::SCALAR && env_int("M5_LANE", LANE_DEF) < 2) fprintf(stderr, "mistral5: card %d: M5_LANE: only the scalar form of the processor lane runs here (no AVX2 with FMA, or not built with GCC): the lane stays off\n", r);
             else {
-                xhost[r] = g.host_access(chh, nc, numa);
+                xhost[r] = g.host_access(chh, nc, where);
                 for (u64 i = chh; i < nc && xhost[r]; i++) xhost[r] = home_readable(g.base + i * ch);
             }
         }

@@ -17,9 +17,5 @@ constexpr int XW_CARD = 7;                                // written by the host
 constexpr int XW_MASK = 8, XW_ANY = 9;                    // the router's job: one row's mask; the step's tag if the layer has a lane use
 // The lane's results: 768 fp32 a use, copied by the host into the row's place of the sum's input (w2p + row x W2S + k x LAT), in front of XW_CARD and XW_READY2 on one stream.
 // The row's latents for the host: steps of one row: Impl::xlat, bf16 [layer][LAT], on the grid, stored by the router's job in front of the record's row.
-// PROPOSED, not agreed yet (0 switches it off on both sides): the link and the lane run side by side, so of many lane uses of one layer the card reads some itself at once, without the
-// wait (they are then no lane uses: not in the mask). In the order of the layer's experts (one row: k; several rows: the list's entries), the lane uses numbered 0..m-1:
-constexpr int KEEP_EVERY = 0;                             // 3: 148 / 167 tok/s against 132 / 155 with all on the lane (replay, three rows; the best split gives 150 / 168)
-constexpr bool card_keeps(int rank, int m) { return KEEP_EVERY > 0 && m >= KEEP_EVERY && rank % KEEP_EVERY == KEEP_EVERY - 1; }
 }  // namespace lwords
 }  // namespace m5
