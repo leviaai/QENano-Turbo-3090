@@ -31,6 +31,14 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cu
 - Example: a French dial. 48 of 48 answers switched to French at the chosen point and 44 of 48 stayed factually right (46 without steering). The French is not clean yet: 19 of 48 passed a strict language check.
 - Requests without steering are not touched: 14 of 14 test replies were identical to those of the engine without this feature.
 
+**Automatic steering**
+- Off until the model itself turns to something, pushes it away, off again: checked at every token, inside the engine.
+- Example: *avoid French*. None of 36 replies stayed French. With nothing to avoid, 300 of 300 maths and knowledge replies were the same text as without steering, and maths *after* a steered passage was as good as before (90 against 92 of 100, within chance). The same push left on all the time cost 8 of 100 maths answers.
+- One command makes such a pair for another language or topic. Limits and all numbers: [steerlab](addons/steerlab/README.md#automatic-steering-gate).
+
+**A coding agent, ready to use** (`./nanocode`)
+- [Mistral Vibe](https://github.com/mistralai/mistral-vibe) set up for this server, with web search and a menu for finetunes, steering and how often it asks. [How](#the-coding-agent).
+
 **SAE toolkit** ([`addons/steerlab`](addons/steerlab/README.md))
 - Records the model's activations at 7,000 to 11,000 tokens/s and trains sparse autoencoders (SAEs) on the same card: about 7 minutes and $0.05 for a small one.
 - Goes from a vector or an idea ("cats") to a tested steering feature with one command.
@@ -115,6 +123,33 @@ cd QENano-Turbo-3090
 ./qenano status                          # also: stop, log, calibrate
 ```
 
+## The coding agent
+
+```bash
+./nanocode setup          # does all of ./qenano setup and installs the agent
+cd ~/my-project
+nanocode                  # opens it here and starts the engine if needed
+nanocode "fix the failing test"      # with a first task;  nanocode -c  goes on with the last session
+```
+
+If `/usr/local/bin` is not writable, use the full path to `nanocode` in this folder.
+
+**Change things:** `nanocode settings` opens a menu, or directly:
+
+| | |
+|---|---|
+| `nanocode steer` | choose a steering from the list. It counts at once, also for an agent that is open |
+| `nanocode steer avoid-french` (or `avoid-spanish`) | automatic: off until the model turns to French, then off again. No measurable loss of speed |
+| `nanocode steer cats --strength 0.8` | always on, in every answer: fun, but it costs quality. `french` and `ocean` too |
+| `nanocode steer off` | the plain model |
+| `nanocode steer add DIR` | one you made with `steerlab.py gate` |
+| `nanocode add my-finetune.zip`, `nanocode switch` | put a LoRA finetune on the list, load one. This restarts the engine, about a minute |
+| `nanocode switch my-finetune --strength 0.7` | a finetune at 70 % |
+
+How often the agent asks before it acts is in `nanocode settings` too: *ask* (the default), *accept-edits*, *smart-approve*, *auto-approve*. Use the last one only on a machine you can lose.
+
+The steering choice applies to every program that uses the server and sends no `steering` of its own.
+
 ## Use it
 
 The server speaks the OpenAI and Anthropic APIs on `http://127.0.0.1:18081/v1`; the model is called `qenano`.
@@ -164,5 +199,6 @@ This fork runs Mistral 5 Nano on one card and nothing else. The engines for othe
 ## Credits and licence
 
 - **[QEngine](https://github.com/bpx03/QEngine)** is by Krzysztof Jagus and [its contributors](docs/contributors.md): the engine, the one-card mode, the server and the drafts are their work. If this is useful to you, [buy the author a coffee](https://buymeacoffee.com/bpx03).
+- The coding agent is [Mistral Vibe](https://github.com/mistralai/mistral-vibe) (Apache-2.0) by Mistral AI, installed from PyPI and not changed; `agent/` holds only our settings.
 - Fork and additions: [leviaai](https://github.com/leviaai), written with Claude Code. This is not an official QEngine release; please report problems of the fork here, not there.
 - Code: [MIT](LICENSE). The model has its own licence, the Mistral 5 Ecosystem Open-Weight License: read it before wider use.

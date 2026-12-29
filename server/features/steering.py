@@ -15,6 +15,7 @@ _SIGS = {
                                           ctypes.c_int]),
     "qe_steer_dial": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_int] * 10 + [ctypes.c_float]),
     "qe_steer_floor": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
+    "qe_steer_gate": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
     "qe_steer_ends": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int]),
     "qe_steer_knob": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_float]),
     "qe_steer_info": (ctypes.c_char_p, [ctypes.c_void_p]),
@@ -82,6 +83,10 @@ class SteeringMixin:
             f = self._steer_fn("qe_steer_floor")
             if f is None or not f(self.h, int(slot), (ctypes.c_float * 6)(*d["floor"])):
                 raise ValueError("the engine refused the steering floor")
+        if d.get("gate") or d.get("avoid"):
+            f, (vec, above, mix) = self._steer_fn("qe_steer_gate"), d.get("gate") or (-1, 0.0, d["floor"][3:])
+            if f is None or not f(self.h, int(slot), int(vec), float(above), int(d["avoid"]), (ctypes.c_float * 3)(*mix)):
+                raise ValueError('the engine refused "steering.when" / "avoid" (the detector has to belong to the block of the vector or an earlier one)')
 
     def steer_ends(self, ids):
         f = self._steer_fn("qe_steer_ends")
@@ -104,7 +109,22 @@ class SteeringMixin:
         return out
 
 
-_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level"}
+_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level", "avoid", "when"}
+
+
+def with_default(info, body):
+    """A request that says nothing about steering follows the setting of POST /v1/steering/default (info["runtime"]), if there is one"""
+    if info.get("runtime") is None or "steering" in body or "ablate" in body:
+        return body
+    return dict(body, steering=info["runtime"])
+
+
+def check(info, st):
+    """ValueError unless this "steering" would be accepted from a request"""
+    plain, d = split_dial({"steering": st})
+    sel = resolve_steering(info, plain)
+    if d is not None:
+        floor_of(info, sel, d), gate_of(info, d)
 
 
 def split_dial(body):
@@ -131,23 +151,59 @@ def split_dial(body):
         if st.get("mode") not in (None, "add"):
             raise ValueError('"steering.level" goes with mode "add"')
         d["level"] = float(v)
+    d["avoid"] = st.get("avoid", False)
+    if not isinstance(d["avoid"], bool):
+        raise ValueError('"steering.avoid" must be true or false')
+    if d["avoid"]:  # a ceiling: the concept is taken out as far as it is above "level" (default 0: ordinary text)
+        if st.get("mode") not in (None, "add"):
+            raise ValueError('"steering.avoid" goes with mode "add"')
+        d.setdefault("level", 0.0)
+    w = st.get("when")
+    if w is not None:  # off until this detector fires, token by token
+        w = {"vector": w} if isinstance(w, str) else w
+        if not isinstance(w, dict) or not isinstance(w.get("vector"), str) or set(w) - {"vector", "above"}:
+            raise ValueError('"steering.when" must be the name of a detector or {"vector": name, "above": level}')
+        v = w.get("above")
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) <= 20):
+            raise ValueError('"steering.when.above" must be a number from -20 to 20: 0 is ordinary text, 1 the concept')
+        if st.get("mode") not in (None, "add"):
+            raise ValueError('"steering.when" goes with mode "add"')
+        d["when"] = (w["vector"], v)
     st = {k: v for k, v in st.items() if k not in _DIAL}
     if "level" in d:
         st.setdefault("scale", 10.0)
     return dict(body, steering=st), d
 
 
+def _levels(info, i):
+    f = info["vectors"][i]["file"].rsplit(".", 1)[0] + ".floor.json"
+    try:
+        with open(f) as h:
+            c = json.load(h)
+        return {**c, "zero": float(c["zero"]), "one": float(c["one"]), "k": float(c["k"]), "mix": [float(x) for x in c["mix"]]}
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        raise ValueError('"steering": this needs a calibrated vector (%s: %s)' % (f.rsplit("/", 1)[-1], type(ex).__name__))
+
+
+def gate_of(info, d):
+    """(vector index, threshold, mix) of qe_steer_gate for a dial with "when": from NAME.floor.json of the detector; without "above" its own "gate", else half way to the concept"""
+    if "when" not in d:
+        return None
+    name, above = d["when"]
+    names = [v["name"] for v in info["vectors"]]
+    if name not in names:
+        raise ValueError('unknown steering vector "%s" in "when"; loaded: %s' % (name, ", ".join(names) or "(none)"))
+    c = _levels(info, names.index(name))
+    t = c["gate"] if above is None and "gate" in c else c["zero"] + (0.5 if above is None else above) * (c["one"] - c["zero"])
+    return names.index(name), float(t), c["mix"]
+
+
 def floor_of(info, sel, d):
     """The six numbers of qe_steer_floor for a dial with "level", from NAME.floor.json beside the vector (calibrate.py)"""
     if "level" not in d:
         return None
-    f = info["vectors"][sel[0]]["file"].rsplit(".", 1)[0] + ".floor.json"
-    try:
-        with open(f) as h:
-            c = json.load(h)
-        return [c["zero"], c["zero"] + d["level"] * (c["one"] - c["zero"]), c["k"], *c["mix"]]
-    except (OSError, ValueError, KeyError) as ex:
-        raise ValueError('"steering.level": the vector has no calibration (%s: %s)' % (f.rsplit("/", 1)[-1], type(ex).__name__))
+    c = _levels(info, sel[0])
+    return [c["zero"], c["zero"] + d["level"] * (c["one"] - c["zero"]), c["k"], *c["mix"]]
 
 
 def resolve_steering(info, body):

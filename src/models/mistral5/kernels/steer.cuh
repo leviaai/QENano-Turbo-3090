@@ -5,7 +5,7 @@
 // - Prefill: the owner of a token has the whole write (k_pf_own_st).
 // - The passes of the drafter are not steered: with the vector they gave 1 % more tokens per step and cost 2 % (bench/results/mistral5/steer_runs.md).
 // - Steps and chunks without a steered sequence run the kernels without all this (StOf in step_launch.cuh picks them): they do not even test for it.
-struct StrP { const Steer* st; const float* w; int nb, blk, last; uint4* own; };   // own: [row][NSL][DOTW + 1] in the card's memory where the exchange goes through host memory, else 0; st: of every sequence; w [vector][2 modes][nb blocks][H]; the block of this write, whether it is the block's last write
+struct StrP { const Steer* st; const float* w; int nb, blk, last; uint4* own; unsigned* open; };   // own: [row][NSL][DOTW + 1] in the card's memory where the exchange goes through host memory, else 0; st: of every sequence; w [vector][2 modes][nb blocks][H]; the block of this write, whether it is the block's last write
 DI bool st_on(const StrP& s, const Steer& q) { return q.vec >= 0 && s.blk >= q.lo && s.blk <= q.hi && (q.mode || s.last); }
 DI const float* st_vec(const StrP& s, const Steer& q) { return s.w + ((size_t)(q.vec * 2 + q.mode) * s.nb + s.blk) * H; }
 
@@ -18,17 +18,28 @@ static_assert(NG * DOTW <= DOTL * 32, "every part of the dot product has a lane 
 struct ArS {                                             // Ar for a step with a steered row
     ArP p; StrP s;
     static constexpr int WPB = Ar::WPB, blocks = Ar::blocks;
-    struct Pre { float v[ARV], sc, t, k, mix[3]; bool on, dot, floor; };      // this lane's values of the direction; dot: they are multiplied with s . w
+    struct Pre { float v[ARV], vg[ARV], sc, t, k, sg, gt, mix[3]; bool on, dot, floor, proj, gate, far, lvl; };      // this lane's values of the direction; dot: they are multiplied with s . w
     DI Pre pre_w(int w, int row) const {
         Pre x{};
         if (w >= ARW) return x;
         const Steer q = s.st[p.e.ctl->seq[row]];
-        if (!st_on(s, q)) return x;
-        x.on = true, x.floor = NG == 1 && !q.mode && q.k > 0.f, x.dot = q.mode || x.floor, x.sc = q.scale, x.t = q.t, x.k = q.k;
-        for (int i = 0; i < 3; i++) x.mix[i] = q.mix[i];
-        const float* v = st_vec(s, q) + ARV * w;
+        const bool gated = NG == 1 && q.vec >= 0 && !q.mode && q.gv >= 0;
+        x.gate = gated && s.last && s.blk == q.gb;        // here the detector is read; the row's blocks run one after the other, so the answer is there when a later block steers
+        x.on = st_on(s, q), x.far = gated && x.on && !x.gate;
+        if (!x.on && !x.gate) return x;
+        x.proj = x.on && q.mode, x.floor = NG == 1 && x.on && !q.mode && q.k > 0.f, x.lvl = x.floor || x.gate, x.dot = x.proj || x.lvl;   // lvl: levels are read, of the vector (floor or ceiling) and of the gate
+        x.sc = q.scale, x.t = q.t, x.k = q.k, x.sg = q.cap ? -1.f : 1.f, x.gt = q.gt;
+        for (int i = 0; i < 3; i++) x.mix[i] = x.gate ? q.gm[i] : q.mix[i];     // (both in one block: the same mix)
+        if (x.on) {
+            const float* v = st_vec(s, q) + ARV * w;
 #pragma unroll
-        for (int j = 0; j < ARV; j++) if (ARV * w + j < H) x.v[j] = v[j];
+            for (int j = 0; j < ARV; j++) if (ARV * w + j < H) x.v[j] = v[j];
+        }
+        if (x.gate) {
+            const float* g = s.w + ((size_t)(q.gv * 2) * s.nb + s.blk) * H + ARV * w;
+#pragma unroll
+            for (int j = 0; j < ARV; j++) if (ARV * w + j < H) x.vg[j] = g[j];
+        }
         return x;
     }
     DI Pre pre(int blk, int row) const { return pre_w(threadIdx.x < WPB * 32 ? blk * WPB * 32 + threadIdx.x : ARW, row); }   // before the wait for the partial: the loads are over when it ends
@@ -62,21 +73,23 @@ struct ArS {                                             // Ar for a step with a
                 if (g != me) stw(p.e.wr[g] + base + (slot + me * ARW + w) * 16, w0, w1, w2, w3);
         }
         if (x.dot) {                                     // of the rounded values, which are the ones that all cards add up
-            float d = 0.f;
-            if (x.floor && in) Hc::get(R, r, w);         // the level behind this write: of the streams as the next block mixes them
+            float d = 0.f, dg = 0.f;
+            if (x.lvl && in) Hc::get(R, r, w);         // the level behind this write: of the streams as the next block mixes them
 #pragma unroll
             for (int j = 0; j < ARV; j++) {
                 float y = u24(a[j]);
-                if (x.floor) { const float s1 = y; y = 0.f; for (int i = 0; i < 3; i++) y = fmaf(x.mix[i], fmaf(r[i][j], p.ret[i], p.wc[i] * s1), y); }
+                if (x.lvl) { const float s1 = y; y = 0.f; for (int i = 0; i < 3; i++) y = fmaf(x.mix[i], fmaf(r[i][j], p.ret[i], p.wc[i] * s1), y); }
                 d = fmaf(y, x.v[j], d);
+                if (x.gate) dg = fmaf(y, x.vg[j], dg);
             }
             d = wsum(d);
+            if (x.gate) dg = wsum(dg);                   // every warp of a write has the same row, so the same gate
             if (lane == 0)
 #pragma unroll
-                for (int g = 0; g < NG; g++) stw(own && g == me ? (char*)(own + (w >> 5)) : p.e.wr[g] + base + (slot + me * ARW + DOT0 + (w >> 5)) * 16, __float_as_uint(d), 0u, 0u, t32);   // to this card too
+                for (int g = 0; g < NG; g++) stw(own && g == me ? (char*)(own + (w >> 5)) : p.e.wr[g] + base + (slot + me * ARW + DOT0 + (w >> 5)) * 16, __float_as_uint(d), __float_as_uint(dg), 0u, t32);   // to this card too
         }
         PMARK(pr, 2);
-        if (in && !x.floor) Hc::get(R, r, w);
+        if (in && !x.lvl) Hc::get(R, r, w);
         const char* q = p.e.rd + base + slot * 16;
         auto part = [&](int i) { return own && i / DOTW == me ? (const char*)(own + i % DOTW) : q + (i / DOTW * ARW + DOT0 + i % DOTW) * 16; };
         const char* p0 = reads ? part(lane) : (const char*)(own + DOTW);
@@ -109,19 +122,22 @@ struct ArS {                                             // Ar for a step with a
             if (all && k0 && k1) break;
             if ((it & 4095u) == 0 && gtimer() - t0 > WAIT_NS) __trap();
         }
-        float dot = 0.f;
+        float dot = 0.f, dotg = 0.f;
         if (x.dot) {
-            dot = __uint_as_float(z0.x);
+            dot = __uint_as_float(z0.x), dotg = __uint_as_float(z0.y);
             if (reads) {
 #if M5_NG == 4
                 dot = wsum((dot + (n1 ? __uint_as_float(z1.x) : 0.f)) + (n2 ? __uint_as_float(z2.x) : 0.f));
 #elif M5_NG == 1 || M5_NG == 2 || M5_NG == 3            // (one card: its own 20 parts, stored into its own receive buffer above; z1 has none)
                 dot = wsum(dot + (n1 ? __uint_as_float(z1.x) : 0.f));
+                if (x.gate) dotg = wsum(dotg + (n1 ? __uint_as_float(z1.y) : 0.f));
 #endif
-                if (own && lane == 0) stw(own + DOTW, __float_as_uint(dot), 0u, 0u, t32);
+                if (own && lane == 0) stw(own + DOTW, __float_as_uint(dot), __float_as_uint(dotg), 0u, t32);
             }
         }
         PMARK(pr, 3);
+        if (x.gate && w == 0) *(volatile unsigned*)(s.open + row) = dotg > x.gt;   // in front of the write of the streams, on which every later block of the row waits
+        if (x.gate && lane == 0) __threadfence();
         float s_[ARV] = {};
 #pragma unroll
         for (int g = 0; g < NG; g++) {                   // in card order, as Ar
@@ -142,7 +158,8 @@ struct ArS {                                             // Ar for a step with a
             for (int j = 0; j < ARV; j++) s_[j] += u24(b[j]);
         }
         if (x.on) {
-            const float c = x.floor ? fminf(x.sc, fmaxf(0.f, (x.t - dot) * x.k)) : x.dot ? -x.sc * dot : x.sc;
+            float c = x.floor ? x.sg * fminf(x.sc, fmaxf(0.f, x.sg * (x.t - dot) * x.k)) : x.proj ? -x.sc * dot : x.sc;
+            if (x.gate ? !(dotg > x.gt) : x.far && !ldv(s.open + row)) c = 0.f;   // the gate is shut: the row stays as it is, bit for bit
 #pragma unroll
             for (int j = 0; j < ARV; j++) s_[j] = fmaf(c, x.v[j], s_[j]);
         }

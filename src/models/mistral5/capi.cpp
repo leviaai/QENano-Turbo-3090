@@ -584,6 +584,19 @@ API int qe_steer_floor(void* p, int i, const float* m) {
     h->call([&] { s->dial.t0 = m[0], s->dial.t1 = m[1], s->dial.k = m[2]; for (int j = 0; j < 3; j++) s->dial.mix[j] = m[3 + j]; });
     return 1;
 }
+// The gate of a dial: behind qe_steer_dial (and qe_steer_floor), before the first step. The reply is steered only at tokens where vector vec reads more than `above`; vec -1: no gate.
+// The detector is read behind its own block, which has to be the vector's block or an earlier one.
+// cap: the floor becomes a ceiling, the vector is taken out as far as it is above it. mix: three weights for the detector's block, as for the floor. 1; 0: refused
+API int qe_steer_gate(void* p, int i, int vec, float above, int cap, const float* mix) {
+    Handle* h = (Handle*)p;
+    Slot* s = slot(p, i);
+    if (!s || !s->dial.on || !mix || M5_NG != 1 || !std::isfinite(above) || s->dial.sel.mode || s->dial.sel.lo != s->dial.sel.hi || (cap && !(s->dial.k > 0.f)) || vec < -1) return 0;
+    qsteer::SteerSel g;
+    if (vec >= 0 && (qsteer::steer_select(h->steer, h->steer_def, vec, 1.f, 0, -1, -1, &g) || !g.on() || g.lo != g.hi || g.lo > s->dial.sel.lo)) return 0;
+    for (int j = 0; j < 3; j++) if (!std::isfinite(mix[j])) return 0;
+    h->call([&] { s->dial.gv = vec, s->dial.gb = g.lo, s->dial.gt = above, s->dial.cap = cap != 0; for (int j = 0; j < 3; j++) s->dial.gm[j] = mix[j]; });
+    return 1;
+}
 API int qe_steer_ends(void* p, const int* ids, int n) {
     Handle* h = (Handle*)p;
     std::vector<char> v(VOCAB, 0);

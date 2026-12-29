@@ -34,7 +34,9 @@ constexpr int MAXR = 32;                                // rows per step the buf
 // Activation steering of a sequence (src/common/steer.h): the vector (-1: off), mode 0 add / 1 project, the blocks lo..hi, the request's scale. The cards read it in this form
 // k > 0: a floor (mode add, one card, decode steps only: the prompt has to be read without it). The write gets c v, c = (t - m . v) k within 0 .. scale, m: the streams behind the write, mixed with `mix` as
 // the next block reads them. So a row that is at the level already gets nothing
-struct Steer { int vec = -1, mode = 1, lo = 0, hi = -1; float scale = 1.f; float t = 0.f, k = 0.f, mix[3] = {}; };
+struct Steer { int vec = -1, mode = 1, lo = 0, hi = -1; float scale = 1.f; float t = 0.f, k = 0.f, mix[3] = {};
+    int cap = 0, gv = -1, gb = -1; float gt = 0.f, gm[3] = {}; };   // cap: k > 0 is a ceiling instead of a floor (never above t).
+    // gv >= 0: a gate. Vector gv is read behind block gb <= lo with the mix gm, and the row is steered in this step only if it reads more than gt
 constexpr const char* STEER_LAYERS = "a layer is a block here, a mixer with the FFN behind it, 40 in all; params.json counts every mixer and every FFN, 72 in all";
 
 struct Config {

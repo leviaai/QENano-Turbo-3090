@@ -34,3 +34,7 @@ build_mistral5*/
 /results/
 /profiles/auto-*.json
 /addons/steerlab/work/
+
+# finetunes put into adapter/
+/adapter/*
+!/adapter/README.md

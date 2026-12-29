@@ -13,7 +13,7 @@ void Engine::Impl::steer_init() {                        // before any step is c
         Steer* t = k.mal<Steer>(str.size());
         CU(cudaMemcpy(w, cfg.steer.data(), cfg.steer.size() * 4, cudaMemcpyHostToDevice));
         CU(cudaMemcpy(t, str.data(), str.size() * sizeof(Steer), cudaMemcpyHostToDevice));
-        k.stp = {t, w, (int)nb, 0, 0, k.hrx ? k.mal<uint4>((size_t)k.rows * NSL * (DOTW + 1), true) : nullptr};
+        k.stp = {t, w, (int)nb, 0, 0, k.hrx ? k.mal<uint4>((size_t)k.rows * NSL * (DOTW + 1), true) : nullptr, k.mal<unsigned>(MAXR, true)};
     }
 }
 void Engine::steer(int seq, const Steer& s) {
@@ -22,6 +22,7 @@ void Engine::steer(int seq, const Steer& s) {
     const int nb = (int)e.blocks.size();
     MCHECK(seq >= 0 && seq < e.cfg.seqs && !e.last.open, "steering of sequence %d of %d", seq, e.cfg.seqs);
     MCHECK(s.vec < 0 || (s.vec < (int)(e.cfg.steer.size() / (2 * nb * H)) && s.lo >= 0 && s.lo <= s.hi && s.hi < nb && (s.mode == 0 || s.mode == 1) && std::isfinite(s.scale)), "steering: vector %d, mode %d, blocks %d..%d, scale %g", s.vec, s.mode, s.lo, s.hi, s.scale);
+    MCHECK(s.gv < 0 || (s.gv < (int)(e.cfg.steer.size() / (2 * nb * H)) && std::isfinite(s.gt) && s.gb >= 0 && s.gb <= s.lo), "steering: gate vector %d above %g", s.gv, s.gt);
     e.alive();
     if (!memcmp(&e.str[seq], &s, sizeof s)) return;
     e.str[seq] = s;

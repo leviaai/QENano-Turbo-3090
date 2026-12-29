@@ -18,6 +18,7 @@ from core.generator import Generator
 from core.runtime import ROOT, hard_exit, version_info
 from core.scheduler import seats_of
 from engine import EngineRefused
+from features.steering import check as steer_check
 from qe_env import env_float, env_int, env_str, ready_line, set_env
 
 
@@ -36,6 +37,17 @@ def build_app(gen: Generator, args):
     if gen.steer.get("vectors"):  # the tokens that end a sentence, for a dial with "snap"
         ends = [i for i in range(gen.tok.get_vocab_size()) if (s := gen.tok.decode([i], skip_special_tokens=True)) and ("\n" in s or s.rstrip(" )\"'»”").endswith((".", "!", "?")))]
         gen.engine.steer_ends(ends)
+
+    @app.post("/v1/steering/default")
+    async def steering_default(req: Request):  # {"steering": as in a request, or false}: for every later request that has no "steering" of its own (agents, chat programs)
+        try:
+            st = (await req.json())["steering"]
+            if st is not False and st is not None:
+                steer_check(gen.steer, st)
+        except (ValueError, TypeError, KeyError) as ex:
+            return JSONResponse({"error": {"message": '"steering" is missing' if isinstance(ex, KeyError) else str(ex), "type": "invalid_request_error"}}, status_code=400)
+        gen.steer["runtime"] = st or None
+        return JSONResponse({"steering": st or False})
 
     @app.post("/v1/steering/live")
     async def steering_live(req: Request):  # the knob of every running and later reply with "live": true

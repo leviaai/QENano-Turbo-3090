@@ -19,7 +19,7 @@ from core.stream import bad_input, complete, fault_events, stream_bridge
 from engine import SequenceFault
 from features import logit_bias, tool_choice
 from features.grammar import GrammarError
-from features.steering import OFF as STEER_OFF, floor_of, resolve_steering, split_dial
+from features.steering import OFF as STEER_OFF, floor_of, gate_of, resolve_steering, split_dial, with_default
 from features.think_budget import BudgetError, budget_source
 from formats import reply_finish, tool_calls_or_text
 import formats
@@ -106,10 +106,10 @@ def add_routes(app, gen, args, model_name):
                                            "param": "tool_choice"}}, status_code=400)
         no_calls = tchoice is not None and tchoice["mode"] == tool_choice.NONE
         try:
-            plain, dial = split_dial(body)
+            plain, dial = split_dial(with_default(gen.steer, body))
             steer = resolve_steering(gen.steer, plain)
             if dial is not None:  # the prompt is read without steering, the engine turns it on inside the reply
-                dial["sel"], dial["floor"], steer = steer, floor_of(gen.steer, steer, dial), STEER_OFF
+                dial["sel"], dial["floor"], dial["gate"], steer = steer, floor_of(gen.steer, steer, dial), gate_of(gen.steer, dial), STEER_OFF
         except ValueError as ex:
             return JSONResponse({"error": {"message": str(ex), "type": "invalid_request_error",
                                            "param": "steering"}}, status_code=400)

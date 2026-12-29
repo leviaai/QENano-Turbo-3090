@@ -1,0 +1,31 @@
+active_model = "nano"
+enable_telemetry = false
+enable_update_checks = false
+enable_auto_update = false
+enable_builtin_models = false
+enable_model_catalog = false
+enable_connectors = false
+default_approval_policy = "ask"
+disabled_tools = []
+agent_max_output_tokens = 16000
+api_timeout = 1400.0
+[[providers]]
+name = "local"
+api_base = "http://127.0.0.1:18081/v1"
+api_key_env_var = "LOCAL_KEY"
+api_style = "openai"
+backend = "generic"
+[[models]]
+name = "MODEL"
+provider = "local"
+alias = "nano"
+temperature = 1.0
+thinking = "high"
+thinking_levels = ["low", "high", "max"]
+max_context_length = 200000
+input_price = 0.0
+output_price = 0.0
+[utility_models]
+title = "active"
+[session_logging]
+generate_titles = false

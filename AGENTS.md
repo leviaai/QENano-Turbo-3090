@@ -9,6 +9,8 @@ Fork of https://github.com/bpx03/QEngine (2.7.1) for one model on one card: Mist
 | `src/common/` | shared code of the original |
 | `server/` | HTTP server (`AGENTS.md`); `qe_capi.h` is the C API. Code for other models is still in it, unused, to keep merges from the original simple |
 | `tools/portable.py`, `tools/nanoctl.py` | settings for this machine; the running server, adapters |
+| `nanocode`, `agent/`, `tools/finetunes.py`, `tools/steer.py` | the coding agent (Mistral Vibe with our settings), its finetune and steering menus |
+| `steering/` | the vectors and `presets.json` that `nanocode steer` offers |
 | `addons/steerlab/` | vectors, SAEs, steering features |
 | `compat/` | fingerprint and checksums of the one supported checkpoint |
 | `tests/run.sh` | all tests without a card; `LONG=1` adds the slow ones |
