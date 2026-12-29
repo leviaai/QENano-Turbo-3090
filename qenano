@@ -46,6 +46,7 @@ log) ready; exec tail -n 40 -f "$(ls -t logs/server-*.log | head -1)";;
 calibrate) shift; ready; exec "$PY" tools/portable.py calibrate "$@";;
 test) ready; curl -sf -m 120 $U/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"In one sentence: why is the sky blue?"}],"reasoning_effort":"low","max_tokens":400}' | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"].strip())' || die "no answer: ./qenano status, ./qenano log";;
 speed) ready; "$PY" bench/scale.py 18081 warmup 1 500 1 > /dev/null; "$PY" bench/scale.py 18081 speed 1,16 500 1 | "$PY" -c 'import json,sys
-for l in sys.stdin: r=json.loads(l); print(f"{r[\"agents\"]:2d} at once: {r[\"e2e_tps\"]:.0f} tokens/s" if "e2e_tps" in r else r)';;
+for l in sys.stdin:
+    r=json.loads(l); print("%2d at once: %.0f tokens/s" % (r["agents"],r["e2e_tps"]) if "e2e_tps" in r else r)';;
 *) sed -n '2,9s/^# //p' "$0";;
 esac
