@@ -5,7 +5,8 @@
 // - Prefill: the owner of a token has the whole write (k_pf_own_st).
 // - The passes of the drafter are not steered: with the vector they gave 1 % more tokens per step and cost 2 % (bench/results/mistral5/steer_runs.md).
 // - Steps and chunks without a steered sequence run the kernels without all this (StOf in step_launch.cuh picks them): they do not even test for it.
-struct StrP { const Steer* st; const float* w; int nb, blk, last; uint4* own; unsigned* open; };   // own: [row][NSL][DOTW + 1] in the card's memory where the exchange goes through host memory, else 0; st: of every sequence; w [vector][2 modes][nb blocks][H]; the block of this write, whether it is the block's last write
+struct StrP { const Steer* st; const float* w; int nb, blk, last; uint4* own; unsigned* open; unsigned* note; };   // open: [row] of this step, does its gate stand open; note: the same for the host, [sequence][NOTE] by position
+constexpr unsigned NOTE = 4096, NOTE_OPEN = 1u << 31;   // a note: the position, and NOTE_OPEN if the gate stood open there   // own: [row][NSL][DOTW + 1] in the card's memory where the exchange goes through host memory, else 0; st: of every sequence; w [vector][2 modes][nb blocks][H]; the block of this write, whether it is the block's last write
 DI bool st_on(const StrP& s, const Steer& q) { return q.vec >= 0 && s.blk >= q.lo && s.blk <= q.hi && (q.mode || s.last); }
 DI const float* st_vec(const StrP& s, const Steer& q) { return s.w + ((size_t)(q.vec * 2 + q.mode) * s.nb + s.blk) * H; }
 
@@ -137,6 +138,10 @@ struct ArS {                                             // Ar for a step with a
         }
         PMARK(pr, 3);
         if (x.gate && w == 0) *(volatile unsigned*)(s.open + row) = dotg > x.gt;   // in front of the write of the streams, on which every later block of the row waits
+        if (x.gate && w == 0) {                          // (a draft that does not hold is written over by the row that takes its position)
+            const unsigned at = p.e.ctl->pos[row];
+            *(volatile unsigned*)(s.note + p.e.ctl->seq[row] * NOTE + at % NOTE) = at | (dotg > x.gt ? NOTE_OPEN : 0u);
+        }
         if (x.gate && lane == 0) __threadfence();
         float s_[ARV] = {};
 #pragma unroll

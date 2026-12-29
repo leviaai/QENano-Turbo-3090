@@ -41,13 +41,25 @@ def build_app(gen: Generator, args):
     @app.post("/v1/steering/default")
     async def steering_default(req: Request):  # {"steering": as in a request, or false}: for every later request that has no "steering" of its own (agents, chat programs)
         try:
-            st = (await req.json())["steering"]
+            body = await req.json()
+            st = body["steering"]
             if st is not False and st is not None:
                 steer_check(gen.steer, st)
         except (ValueError, TypeError, KeyError) as ex:
             return JSONResponse({"error": {"message": '"steering" is missing' if isinstance(ex, KeyError) else str(ex), "type": "invalid_request_error"}}, status_code=400)
-        gen.steer["runtime"] = st or None
+        gen.steer["runtime"], gen.steer["name"] = st or None, (str(body.get("name") or "")[:60] or None) if st else None
         return JSONResponse({"steering": st or False})
+
+    def steer_card():  # what a program that sends no "steering" gets
+        st = gen.steer.get("runtime")
+        if not st:
+            return None
+        return {"name": gen.steer.get("name") or (st if isinstance(st, str) else st.get("vector")), "auto": isinstance(st, dict) and "when" in st, "setting": st}
+
+    @app.get("/v1/steering/state")
+    async def steering_state():  # for a status line: is a reply being pushed at this moment?
+        total, ms = gen.engine.steer_state() if hasattr(gen.engine, "steer_state") else (0, -1)
+        return {"steering": steer_card(), "pushing": 0 <= ms < 1200, "pushed_tokens": total, "last_reply": gen.steer.get("last")}
 
     @app.post("/v1/steering/live")
     async def steering_live(req: Request):  # the knob of every running and later reply with "live": true
@@ -100,7 +112,7 @@ def build_app(gen: Generator, args):
     async def models():
         return {"object": "list", "data": [{"id": model_name, "object": "model", "owned_by": "qengine",
                                             "input_modalities": ["text", *["image"] * (gen.vision is not None), *["video"] * bool(getattr(gen.vision, "video", False))],
-                                            **limits()}]}
+                                            "steering": steer_card(), **limits()}]}
 
     @app.get("/props")
     async def props():  # llama.cpp-style server properties (slot count and context for tools that read /props)

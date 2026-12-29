@@ -16,6 +16,9 @@ _SIGS = {
     "qe_steer_dial": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_int] * 10 + [ctypes.c_float]),
     "qe_steer_floor": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
     "qe_steer_gate": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
+    "qe_steer_limit": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]),
+    "qe_slot_steered": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int]),
+    "qe_steer_state": (None, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_longlong)]),
     "qe_steer_ends": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int]),
     "qe_steer_knob": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_float]),
     "qe_steer_info": (ctypes.c_char_p, [ctypes.c_void_p]),
@@ -88,6 +91,24 @@ class SteeringMixin:
             if f is None or not f(self.h, int(slot), int(vec), float(above), int(d["avoid"]), (ctypes.c_float * 3)(*mix)):
                 raise ValueError('the engine refused "steering.when" / "avoid" (the detector has to belong to the block of the vector or an earlier one)')
 
+        if d.get("gate") and d["limit"]:
+            f = self._steer_fn("qe_steer_limit")
+            if f is None or not f(self.h, int(slot), d["limit"]):
+                raise ValueError('the engine refused "steering.limit"')
+
+    def slot_steered(self, slot):
+        """(tokens of this reply that a gated steering pushed, has it let go)"""
+        f = self._steer_fn("qe_slot_steered")
+        n = f(self.h, int(slot)) if f is not None else 0
+        return (n, False) if n >= 0 else (-1 - n, True)
+
+    def steer_state(self):
+        """(tokens pushed by gated steerings since the start, ms since the last one or -1)"""
+        f, o = self._steer_fn("qe_steer_state"), (ctypes.c_longlong * 2)(0, -1)
+        if f is not None:
+            f(self.h, o)
+        return o[0], o[1]
+
     def steer_ends(self, ids):
         f = self._steer_fn("qe_steer_ends")
         return bool(f is not None and f(self.h, (ctypes.c_int * len(ids))(*ids), len(ids)))
@@ -109,7 +130,8 @@ class SteeringMixin:
         return out
 
 
-_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level", "avoid", "when"}
+LIMIT = 6  # tokens: measured with "avoid French", 24 short requests for French: 0 loops, 3 without a limit
+_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level", "avoid", "when", "limit"}
 
 
 def with_default(info, body):
@@ -169,6 +191,9 @@ def split_dial(body):
         if st.get("mode") not in (None, "add"):
             raise ValueError('"steering.when" goes with mode "add"')
         d["when"] = (w["vector"], v)
+    d["limit"] = st.get("limit", LIMIT)  # with "when": let go for the rest of the reply behind so many pushed tokens; 0: never
+    if isinstance(d["limit"], bool) or not isinstance(d["limit"], int) or not 0 <= d["limit"] < 1 << 20:
+        raise ValueError('"steering.limit" must be a number of tokens (0: never let go)')
     st = {k: v for k, v in st.items() if k not in _DIAL}
     if "level" in d:
         st.setdefault("scale", 10.0)

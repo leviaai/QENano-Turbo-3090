@@ -32,6 +32,11 @@ def prof_write(job):
           flush=True)
 
 
+def steer_note(st):
+    x = st.get("steered")
+    return f" | steered {x['tokens']} tokens" + (", then let go" if x["let_go"] else "") if x and x["tokens"] else ""
+
+
 def think_note(st):
     th = st.get("think")
     if not th or (th["budget"] is None and not th["forced"]):
@@ -72,7 +77,7 @@ def log_stats(kind, st):
           f"{st['grammar_forced']} forced drafts" if "grammar_s" in st else "")
     print(f"[{kind}] slot {st['slot']} prompt {st['prompt_tokens']} (cached {st['cached_tokens']}{src}, prefill "
           f"{pps:.0f} tok/s) | gen {st['completion_tokens']} @ {tps:.1f} tok/s | {st['finish']}{gr}"
-          f"{' | stop trim ' + ('ok' if st['stop_trim'] else 'missed') if 'stop_trim' in st else ''}{think_note(st)}"
+          f"{' | stop trim ' + ('ok' if st['stop_trim'] else 'missed') if 'stop_trim' in st else ''}{think_note(st)}{steer_note(st)}"
           f"{' | tool_choice ' + st['tool_choice'] if st.get('tool_choice') else ''}"
           f"{' | logit_bias ' + str(st['logit_bias']) + ' tokens' if st.get('logit_bias') else ''}",
           flush=True)

@@ -984,6 +984,10 @@ class Job:
                 self.stats["grammar_s"] = self.grammar_s
                 self.stats["grammar_steps"] = self.gsteps
                 self.stats["grammar_forced"] = self.grammar.n_forced
+            if (self.p.get("steering_dial") or {}).get("gate") and hasattr(self.gen.engine, "slot_steered"):
+                n_push, let_go = self.gen.engine.slot_steered(self.slot)
+                self.stats["steered"] = {"tokens": n_push, "let_go": let_go}
+                self.gen.steer["last"] = dict(self.stats["steered"], time=time.time())
             self.gen.metrics.finished(self)
             if STEP_PROF and self.prof:
                 prof_write(self)

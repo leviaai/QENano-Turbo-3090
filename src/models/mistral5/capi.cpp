@@ -316,7 +316,7 @@ API int qe_start_begin(void* p, const int* ids, int n, int k, u64, int system, c
     for (size_t i = 0; i < h->s.size(); i++) {
         Slot& s = h->s[i];
         if (s.state != Slot::idle) continue;
-        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.dial = {}, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
+        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.dial = {}, s.steered = 0, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
         std::fill(std::begin(s.io), std::end(s.io), 0);
         h->newest = (int)i;
         l.unlock();
@@ -603,6 +603,21 @@ API int qe_steer_ends(void* p, const int* ids, int n) {
     for (int i = 0; i < n; i++) if (ids[i] >= 0 && ids[i] < VOCAB) v[ids[i]] = 1;
     h->call([&] { h->ends = std::move(v); });
     return 1;
+}
+// Lets the steering of a gated dial go for the rest of the reply when its gate stood open at n tokens (0: never): a model that was asked for the concept insists on it, and pushing on makes it go round in circles
+API int qe_steer_limit(void* p, int i, int n) {
+    Handle* h = (Handle*)p;
+    Slot* s = slot(p, i);
+    if (!s || !s->dial.on || s->dial.gv < 0 || n < 0) return 0;
+    h->call([&] { s->dial.limit = n; });
+    return 1;
+}
+API int qe_slot_steered(void* p, int i) { const Slot* s = slot(p, i); return s ? s->steered.load() : 0; }   // tokens of this reply at which its gate stood open; -1 - tokens: the limit was reached
+// {pushed tokens since the start, ms since the last one (-1: none yet)}
+API void qe_steer_state(void* p, long long* o) {
+    Handle* h = (Handle*)p;
+    const long long t = h->push_ms;
+    o[0] = h->pushes, o[1] = t ? std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() - t : -1;
 }
 API int qe_steer_knob(void* p, float f) { if (!std::isfinite(f)) return 0; ((Handle*)p)->knob = f; return 1; }
 API int qe_set_steering(void* p, int vec, float scale) { return qe_set_steering_ex(p, vec, scale, -1, -1, -1); }

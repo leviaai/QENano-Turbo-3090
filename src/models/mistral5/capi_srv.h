@@ -77,7 +77,9 @@ struct Slot {
     // sel.scale over `ramp` tokens, `until` tokens behind the start (0: never) down to the share `hold` of it. live: times Handle::knob. mixed: the rows were computed with different steerings, so no cache may keep them
     struct Dial { bool on = false, live = false, mixed = false, snap = false; qsteer::SteerSel sel; int end_tok = -1, open_tok = -1, after = 0, ramp = 0, until = 0; int cap = 0, gv = -1, gb = -1; float gt = 0.f, gm[3] = {};   // qe_steer_gate: a ceiling instead of a floor; only where vector gv reads more than gt
         float hold = 0.f, t0 = 0.f, t1 = 0.f, k = 0.f, mix[3] = {};   // k > 0: a floor (Steer), which goes from t0 to t1; sel.scale is then the most it may add
-        int seen = 0, from = -1; } dial;
+        int seen = 0, from = -1;
+        int limit = 0, noted = -1, pushed = 0; bool let_go = false; } dial;   // gate: tokens before `noted` are counted, at `pushed` of them it stood open; from `limit` on (0: never) the steering lets go for the rest of the reply
+    std::atomic<int> steered{0};       // dial.pushed for other threads, -1 - pushed: it has let go
     Gen g;                             // of the worker
     std::deque<int> q;                 // tokens that the server has not taken
     bool ended = false, constrained = false, in_round = false, want = false;   // ended: g.stop or fault says why; want: a step call waits for a round of this slot
@@ -187,6 +189,7 @@ struct Handle {
     void round(Slot& s);               // of one slot
     void batch(const std::vector<Slot*>& r);
     std::vector<char> ends;            // qe_steer_ends: tokens that end a sentence; a dial with `snap` waits for the next one behind `after`
+    std::atomic<long long> pushes{0}, push_ms{0};   // qe_steer_state: pushed tokens of all replies, time of the last one
     std::atomic<float> knob{1.f};      // qe_steer_knob: the live factor of every dial with `live`
     void turn(Slot& s);                // the dial of a reply, before each of its steps
     void leave(Slot& s);               // out of the engine's batch, its drafts back into g

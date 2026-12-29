@@ -212,6 +212,7 @@ struct Engine::Impl {
     // steering (step_steer.cuh): the choice of every sequence and of the spare one, as the cards have it; empty: no vectors
     std::vector<Steer> str;
     void steer_init();
+    unsigned* notes = nullptr;         // StrP::note, in host memory
     bool steered(int seq) const { return !str.empty() && str[seq].vec >= 0; }
     template <class V> bool any_steered(const V& rows) const { for (const auto& x : rows) if (steered(x.seq)) return true; return false; }
     void row_logits(int at);

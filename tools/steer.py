@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The steering settings nanocode knows: steering/presets.json, plus those added on this machine (run/steering/presets.json).
-steer.py list | set NAME [--strength 1.0] | off | pick | add FOLDER_OR_RESULT.json [NAME] | dir | apply | now
+steer.py list | set NAME [--strength 1.0] | off | pick | add FOLDER_OR_RESULT.json [NAME] | dir | apply | now | name
 The choice goes to the running server (POST /v1/steering/default), counts for every request without a "steering" of its own, and is remembered for the next start."""
 import json, os, shutil, sys, urllib.error, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__))); SHIP = ROOT + "/steering"; OWN = ROOT + "/run/steering"; CHOICE = ROOT + "/run/steering.json"
@@ -60,7 +60,7 @@ def choose(name, strength=1.0, quiet=False):
         sys.exit(f'no steering "{name}"; there are: off, {", ".join(known)}')
     if not 0 < strength <= 3:
         sys.exit("--strength goes from above 0 to 3; 1 is the tested strength")
-    r = http("/v1/steering/default", {"steering": False if name == "off" else spec(name, strength)})
+    r = http("/v1/steering/default", {"steering": False if name == "off" else spec(name, strength), "name": name})
     os.makedirs(ROOT + "/run", exist_ok=True)
     with open(CHOICE, "w") as f:
         json.dump({"name": name, "strength": strength}, f)
@@ -131,6 +131,9 @@ def main(a):
     elif c == "now":
         n, s = now()
         print(n if n == "off" else f"{n}, strength {s:g}" + (" (auto)" if presets()[n].get("auto") else " (always on)"))
+    elif c == "name":                                      # short, for the model card of the agent
+        n, s = now()
+        print("" if n == "off" else n)
     elif c == "apply":
         n, s = now()
         choose(n, s, quiet=True)

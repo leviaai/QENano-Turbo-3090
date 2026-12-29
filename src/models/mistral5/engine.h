@@ -222,6 +222,7 @@ public:
     void snapshot(int seq, const std::array<int, SPG>& to);
     // The steering of a sequence from its next prompt token or step on, until the next call; begin() and reset() leave it. The rows of one conversation all have to be computed with the same one
     void steer(int seq, const Steer& s);
+    bool steered_at(int seq, int pos) const;   // did the gate of its Steer stand open at this position (of the last NOTE ones; the row has to be computed)
     static int model_blocks();                                  // the layers of a steering vector
     bool check_steer(const std::vector<int>& ids);              // step_steer_check.cuh
     size_t kv_bytes() const;

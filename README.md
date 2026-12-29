@@ -34,6 +34,7 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cu
 **Automatic steering**
 - Off until the model itself turns to something, pushes it away, off again: checked at every token, inside the engine.
 - Example: *avoid French*. None of 36 replies stayed French. With nothing to avoid, 300 of 300 maths and knowledge replies were the same text as without steering, and maths *after* a steered passage was as good as before (90 against 92 of 100, within chance). The same push left on all the time cost 8 of 100 maths answers.
+- It lets go for the rest of a reply after 6 pushed tokens (`limit`). So "say it in French" gets a right answer instead of a model that argues with itself.
 - One command makes such a pair for another language or topic. Limits and all numbers: [steerlab](addons/steerlab/README.md#automatic-steering-gate).
 
 **A coding agent, ready to use** (`./nanocode`)
@@ -145,6 +146,8 @@ If `/usr/local/bin` is not writable, use the full path to `nanocode` in this fol
 | `nanocode steer add DIR` | one you made with `steerlab.py gate` |
 | `nanocode add my-finetune.zip`, `nanocode switch` | put a LoRA finetune on the list, load one. This restarts the engine, about a minute |
 | `nanocode switch my-finetune --strength 0.7` | a finetune at 70 % |
+
+**What is on?** The model card at the top shows the finetune and the steering at the start (`base + avoid-french`). The last line of the terminal is live: `◆ STEERING NOW` while a reply is being pushed, and how much of the last reply was. `NANOCODE_BAR=0` hides it.
 
 How often the agent asks before it acts is in `nanocode settings` too: *ask* (the default), *accept-edits*, *smart-approve*, *auto-approve*. Use the last one only on a machine you can lose.
 

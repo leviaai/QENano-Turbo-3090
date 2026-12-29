@@ -42,13 +42,14 @@ add) shift; ready; exec "$PY" "$L/tools/finetunes.py" add "${1:?which folder or 
 switch) shift; ready; switch "$@";;
 status|stop) ready; exec "$L/qenano" "$1";;
 *) ready; agent_ready; served > /dev/null || { echo "starting the engine (about a minute)"; up; }; M=$(served); config; export LOCAL_KEY=local
-  A=$("$PY" "$L/tools/finetunes.py" alias "$M"); "$PY" - "$C" "$M" "$A" "$L" "$V" <<'P'
+  A=$("$PY" "$L/tools/finetunes.py" alias "$M"); "$PY" - "$C" "$M" "$A" "$L" "$V" "$("$PY" "$L/tools/steer.py" name)" <<'P'
 import re,sys
-p,m,a,l,v=sys.argv[1:]; s=open(p).read(); n=re.sub(r'(\[\[models\]\]\s*\nname = )"[^"]*"',lambda x:f'{x[1]}"{m}"',s,count=1)
+p,m,a,l,v,t=sys.argv[1:]; s=open(p).read(); n=re.sub(r'(\[\[models\]\]\s*\nname = )"[^"]*"',lambda x:f'{x[1]}"{m}"',s,count=1)
 n=re.sub(r'(?m)^(active_model|alias) = "[^"]*"',lambda x:f'{x[1]} = "{a}"',n)
+n=re.sub(r'(?m)^display_name = .*\n','',n); n=re.sub(r'(?m)^(alias = .*)$',lambda x:x[1]+f'\ndisplay_name = "{a}{" + "+t if t else ""}"',n,count=1)   # the model card: finetune + steering at the start
 if not re.search(r'(?m)^name = "web"$',n): n=n.rstrip()+'\n[[mcp_servers]]\nname = "web"\ntransport = "stdio"\ntool_timeout_sec = 60.0\ncommand = ""\nargs = []\n'
 n=re.sub(r'(name = "web"\n(?:(?!\[\[).*\n)*?command = )"[^"]*"\nargs = \[[^\]]*\]',lambda x:f'{x[1]}"{v}/.venv/bin/python"\nargs = ["{l}/tools/websearch_mcp.py"]',n)
 if n!=s: open(p,'w').write(n)
 P
-  echo "finetune: $A   steering: $("$PY" "$L/tools/steer.py" now)   (change: nanocode settings)"; exec "$V/.venv/bin/vibe" "$@";;
+  echo "finetune: $A   steering: $("$PY" "$L/tools/steer.py" now)   (change: nanocode settings)"; exec "$PY" "$L/tools/bar.py" "$A" "$V/.venv/bin/vibe" "$@";;
 esac

@@ -159,6 +159,15 @@ void Handle::turn(Slot& x) {
     if (at < 0) cut([](int) { return false; }, -at - 1);
     float f = at < 0 ? 0.f : d.until > 0 && at >= d.until ? d.hold : d.ramp > 0 ? std::min(1.f, (at + 1) / (float)d.ramp) : 1.f;
     if (d.live) f *= knob.load();
+    if (d.gv >= 0) {                                       // the rows before the one of the last token are computed: where did the gate stand open?
+        const int was = d.pushed;
+        for (; !d.let_go && d.noted >= 0 && d.noted < n - 1; d.noted++) d.pushed += e->steered_at(x.id, d.noted);
+        if (f == 0.f) d.noted = -1; else if (d.noted < 0) d.noted = n - 1;   // (without a gate no notes are written: old ones would count)
+        if (d.limit > 0 && d.pushed >= d.limit) d.let_go = true;
+        if (d.pushed != was) pushes += d.pushed - was, push_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        x.steered = d.let_go ? -1 - d.pushed : d.pushed;
+        if (d.let_go) f = 0.f;
+    }
     if (f != 0.f) d.mixed = true;
     if (d.k > 0.f && f != 0.f) { e->steer(x.id, Steer{d.sel.vec, 0, d.sel.lo, d.sel.hi, d.cap ? d.sel.scale * std::fabs(f) : d.sel.scale, d.cap ? d.t1 : d.t0 + f * (d.t1 - d.t0), d.k, {d.mix[0], d.mix[1], d.mix[2]}, d.cap, d.gv, d.gb, d.gt, {d.gm[0], d.gm[1], d.gm[2]}}); return; }
     e->steer(x.id, f != 0.f ? Steer{d.sel.vec, d.sel.mode, d.sel.lo, d.sel.hi, d.sel.scale * f, 0.f, 0.f, {}, 0, d.gv, d.gb, d.gt, {d.gm[0], d.gm[1], d.gm[2]}} : Steer{});   // (the same again costs nothing)

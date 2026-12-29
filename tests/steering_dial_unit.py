@@ -1,7 +1,7 @@
 """The steering dial of a request (server/features/steering.py: split_dial, floor_of), without an engine: python3 tests/steering_dial_unit.py"""
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server"))
-from features.steering import check, floor_of, gate_of, with_default, resolve_steering, split_dial  # noqa: E402
+from features.steering import LIMIT, check, floor_of, gate_of, with_default, resolve_steering, split_dial  # noqa: E402
 
 INFO = {"default": None, "vectors": [{"name": "v", "mode": "add", "layers": [29, 29], "file_layers": [29, 29], "file": ""}]}
 
@@ -45,6 +45,13 @@ def main():
         try:
             gate_of(info, {"when": ("nobody", None)})
             raise AssertionError("an unknown detector: refused")
+        except ValueError:
+            pass
+    assert split_dial({"steering": {"vector": "v", "when": "g"}})[1]["limit"] == LIMIT > 0 and split_dial({"steering": {"vector": "v", "when": "g", "limit": 0}})[1]["limit"] == 0
+    for x in (-1, True, 2.5):
+        try:
+            split_dial({"steering": {"vector": "v", "when": "g", "limit": x}})
+            raise AssertionError("a wrong limit: refused")
         except ValueError:
             pass
     b = {"messages": []}

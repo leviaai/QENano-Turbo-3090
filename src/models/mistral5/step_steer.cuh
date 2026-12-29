@@ -7,14 +7,20 @@ void Engine::Impl::steer_init() {                        // before any step is c
     MCHECK(nv && cfg.steer.size() == nv * 2 * nb * H && cfg.steer0.vec < (int)nv, "steering vectors: %zu values, %zu per vector", cfg.steer.size(), 2 * nb * H);
     str.assign(cfg.seqs + 1, cfg.steer0);
     str.back() = {};                                     // the spare sequence
+    CU(cudaHostAlloc((void**)&notes, str.size() * NOTE * 4, cudaHostAllocPortable | cudaHostAllocMapped));
+    memset(notes, 0, str.size() * NOTE * 4);
     for (Card& k : c) {
         k.use();
         float* w = k.mal<float>(cfg.steer.size());
         Steer* t = k.mal<Steer>(str.size());
         CU(cudaMemcpy(w, cfg.steer.data(), cfg.steer.size() * 4, cudaMemcpyHostToDevice));
         CU(cudaMemcpy(t, str.data(), str.size() * sizeof(Steer), cudaMemcpyHostToDevice));
-        k.stp = {t, w, (int)nb, 0, 0, k.hrx ? k.mal<uint4>((size_t)k.rows * NSL * (DOTW + 1), true) : nullptr, k.mal<unsigned>(MAXR, true)};
+        k.stp = {t, w, (int)nb, 0, 0, k.hrx ? k.mal<uint4>((size_t)k.rows * NSL * (DOTW + 1), true) : nullptr, k.mal<unsigned>(MAXR, true), notes};
     }
+}
+bool Engine::steered_at(int seq, int pos) const {
+    const Impl& e = *m;
+    return e.notes && ((volatile unsigned*)e.notes)[(size_t)seq * NOTE + pos % NOTE] == ((unsigned)pos | NOTE_OPEN);
 }
 void Engine::steer(int seq, const Steer& s) {
     Impl& e = *m;

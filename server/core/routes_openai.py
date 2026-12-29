@@ -166,6 +166,8 @@ def add_routes(app, gen, args, model_name):
                  "prompt_tokens_details": {"cached_tokens": st["cached_tokens"]}}
             if st.get("think"):
                 u["completion_tokens_details"] = {"reasoning_tokens": st["think"]["tokens"]}
+            if st.get("steered"):
+                u["steered"] = st["steered"]
             return u
 
         if body.get("stream"):
