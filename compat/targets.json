@@ -1,0 +1,7148 @@
+{
+ "base": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+ "revision": "8b1fcd46eae2d962c3ccdab0d1dc929990ac2a07",
+ "fingerprint_sha256": "27d72f66b5706a701165ef98dc5b6d156b5ff3b7e859c73ca0a2f3f89fc4ac33",
+ "families": {
+  "mixer.in_proj": [
+   0,
+   2,
+   4,
+   6,
+   7,
+   8,
+   10,
+   11,
+   12,
+   13,
+   15,
+   16,
+   17,
+   18,
+   20,
+   21,
+   22,
+   23,
+   25,
+   26,
+   27,
+   28,
+   30,
+   31,
+   32,
+   33,
+   35,
+   36,
+   37,
+   39,
+   40,
+   42
+  ],
+  "mixer.out_proj": [
+   0,
+   2,
+   4,
+   6,
+   7,
+   8,
+   10,
+   11,
+   12,
+   13,
+   15,
+   16,
+   17,
+   18,
+   20,
+   21,
+   22,
+   23,
+   25,
+   26,
+   27,
+   28,
+   30,
+   31,
+   32,
+   33,
+   35,
+   36,
+   37,
+   39,
+   40,
+   42
+  ],
+  "mlp.up_proj": [
+   1,
+   3,
+   41,
+   43
+  ],
+  "mlp.down_proj": [
+   1,
+   3,
+   41,
+   43
+  ],
+  "self_attn.q_proj": [
+   5,
+   9,
+   14,
+   19,
+   24,
+   29,
+   34,
+   38
+  ],
+  "self_attn.k_proj": [
+   5,
+   9,
+   14,
+   19,
+   24,
+   29,
+   34,
+   38
+  ],
+  "self_attn.v_proj": [
+   5,
+   9,
+   14,
+   19,
+   24,
+   29,
+   34,
+   38
+  ],
+  "self_attn.o_proj": [
+   5,
+   9,
+   14,
+   19,
+   24,
+   29,
+   34,
+   38
+  ],
+  "moe.fc1_latent_proj": [
+   5,
+   6,
+   7,
+   9,
+   10,
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   24,
+   25,
+   26,
+   27,
+   29,
+   30,
+   31,
+   32,
+   34,
+   35,
+   36,
+   38,
+   39
+  ],
+  "moe.fc2_latent_proj": [
+   5,
+   6,
+   7,
+   9,
+   10,
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   24,
+   25,
+   26,
+   27,
+   29,
+   30,
+   31,
+   32,
+   34,
+   35,
+   36,
+   38,
+   39
+  ],
+  "moe.shared_experts.up_proj": [
+   5,
+   6,
+   7,
+   9,
+   10,
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   24,
+   25,
+   26,
+   27,
+   29,
+   30,
+   31,
+   32,
+   34,
+   35,
+   36,
+   38,
+   39
+  ],
+  "moe.shared_experts.down_proj": [
+   5,
+   6,
+   7,
+   9,
+   10,
+   11,
+   12,
+   14,
+   15,
+   16,
+   17,
+   19,
+   20,
+   21,
+   22,
+   24,
+   25,
+   26,
+   27,
+   29,
+   30,
+   31,
+   32,
+   34,
+   35,
+   36,
+   38,
+   39
+  ]
+ },
+ "targets": [
+  {
+   "module": "model.language_model.layers.0.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.0.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.0.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.0.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.0.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.0.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.0.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.0.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.0.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.1.mlp.up_proj",
+   "family": "mlp.up_proj",
+   "logical_shape_out_in": [
+    12288,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.1.ffn.ffn.w1.weight",
+     "rows_of_B": [
+      0,
+      12288
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.1.mlp.down_proj",
+   "family": "mlp.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    12288
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.1.ffn.ffn.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.2.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.2.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.2.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.2.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.2.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.2.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.2.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.2.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.2.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.3.mlp.up_proj",
+   "family": "mlp.up_proj",
+   "logical_shape_out_in": [
+    12288,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.3.ffn.ffn.w1.weight",
+     "rows_of_B": [
+      0,
+      12288
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.3.mlp.down_proj",
+   "family": "mlp.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    12288
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.3.ffn.ffn.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.4.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.4.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.4.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.4.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.4.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.4.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.4.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.4.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.4.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.5.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.5.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.7.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.7.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.7.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.7.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.7.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.6.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.7.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.9.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.9.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.9.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.9.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.9.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.7.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.9.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.8.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.11.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.11.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.11.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.11.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.11.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.11.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.8.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.11.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.9.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.12.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.14.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.14.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.14.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.14.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.14.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.10.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.14.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.16.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.16.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.16.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.16.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.16.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.11.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.16.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.18.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.18.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.18.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.18.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.18.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.12.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.18.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.13.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.20.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.20.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.20.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.20.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.20.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.20.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.13.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.20.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.14.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.21.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.23.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.23.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.23.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.23.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.23.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.15.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.23.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.25.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.25.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.25.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.25.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.25.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.16.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.25.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.27.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.27.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.27.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.27.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.27.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.17.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.27.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.18.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.29.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.29.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.29.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.29.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.29.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.29.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.18.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.29.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.19.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.30.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.32.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.32.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.32.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.32.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.32.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.20.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.32.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.34.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.34.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.34.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.34.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.34.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.21.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.34.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.36.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.36.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.36.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.36.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.36.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.22.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.36.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.23.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.38.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.38.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.38.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.38.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.38.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.38.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.23.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.38.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.24.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.39.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.41.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.41.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.41.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.41.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.41.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.25.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.41.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.43.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.43.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.43.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.43.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.43.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.26.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.43.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.45.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.45.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.45.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.45.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.45.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.27.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.45.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.28.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.47.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.47.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.47.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.47.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.47.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.47.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.28.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.47.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.29.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.48.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.50.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.50.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.50.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.50.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.50.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.30.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.50.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.52.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.52.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.52.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.52.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.52.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.31.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.52.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.54.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.54.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.54.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.54.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.54.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.32.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.54.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.33.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.56.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.56.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.56.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.56.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.56.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.56.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.33.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.56.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.34.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.57.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.59.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.59.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.59.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.59.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.59.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.35.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.59.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.61.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.61.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.61.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.61.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.61.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.36.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.61.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.37.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.63.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.63.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.63.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.63.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.63.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.63.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.37.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.63.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.self_attn.q_proj",
+   "family": "self_attn.q_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.attention.wq.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.self_attn.k_proj",
+   "family": "self_attn.k_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.attention.wk.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.self_attn.v_proj",
+   "family": "self_attn.v_proj",
+   "logical_shape_out_in": [
+    256,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.attention.wv.weight",
+     "rows_of_B": [
+      0,
+      256
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.self_attn.o_proj",
+   "family": "self_attn.o_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.38.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.64.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.66.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.66.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.66.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.66.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.66.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.moe.fc1_latent_proj",
+   "family": "moe.fc1_latent_proj",
+   "logical_shape_out_in": [
+    768,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.routed_expert_down_proj.weight",
+     "rows_of_B": [
+      0,
+      768
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.moe.fc2_latent_proj",
+   "family": "moe.fc2_latent_proj",
+   "logical_shape_out_in": [
+    3072,
+    768
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.routed_expert_up_proj.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.moe.shared_experts.up_proj",
+   "family": "moe.shared_experts.up_proj",
+   "logical_shape_out_in": [
+    4096,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.shared_experts.w1.weight",
+     "rows_of_B": [
+      0,
+      4096
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.39.moe.shared_experts.down_proj",
+   "family": "moe.shared_experts.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    4096
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.66.shared_experts.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.40.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.68.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.68.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.68.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.68.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.68.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.68.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.40.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.68.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.41.mlp.up_proj",
+   "family": "mlp.up_proj",
+   "logical_shape_out_in": [
+    12288,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.69.ffn.ffn.w1.weight",
+     "rows_of_B": [
+      0,
+      12288
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.41.mlp.down_proj",
+   "family": "mlp.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    12288
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.69.ffn.ffn.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.42.mixer.in_proj",
+   "family": "mixer.in_proj",
+   "logical_shape_out_in": [
+    18528,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.70.attention.wo_gate.weight",
+     "rows_of_B": [
+      0,
+      1536
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.70.attention.wv.weight",
+     "rows_of_B": [
+      1536,
+      6144
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.70.attention.wk.weight",
+     "rows_of_B": [
+      6144,
+      15360
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.70.attention.wq.weight",
+     "rows_of_B": [
+      15360,
+      18432
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.70.attention.w_beta.weight",
+     "rows_of_B": [
+      18432,
+      18504
+     ],
+     "row_order": "trainer [steps=3,heads=24,d] -> checkpoint [heads,steps,d]",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    },
+    {
+     "weight": "layers.70.attention.w_decay.weight",
+     "rows_of_B": [
+      18504,
+      18528
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.42.mixer.out_proj",
+   "family": "mixer.out_proj",
+   "logical_shape_out_in": [
+    3072,
+    1536
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.70.attention.wo.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": false,
+     "engine_storage": "INT8 (M5_GDP=int8) or BF16",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.43.mlp.up_proj",
+   "family": "mlp.up_proj",
+   "logical_shape_out_in": [
+    12288,
+    3072
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.71.ffn.ffn.w1.weight",
+     "rows_of_B": [
+      0,
+      12288
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  },
+  {
+   "module": "model.language_model.layers.43.mlp.down_proj",
+   "family": "mlp.down_proj",
+   "logical_shape_out_in": [
+    3072,
+    12288
+   ],
+   "convention": "W[out,in] += alpha/r * B[out,r] @ A[r,in]",
+   "native": [
+    {
+     "weight": "layers.71.ffn.ffn.w2.weight",
+     "rows_of_B": [
+      0,
+      3072
+     ],
+     "row_order": "same",
+     "dtype": "BF16",
+     "fp8_scales_recomputed": true,
+     "engine_storage": "FP8",
+     "loader": "load_lora.cpp lora_merge -> load.cuh Engine::Impl::load_card"
+    }
+   ]
+  }
+ ],
+ "frozen": [
+  "moe.experts.* (MXFP4, untouched)",
+  "moe.gate",
+  "self_attn.indexer.*",
+  "mixer.conv1d, A_log, dt_bias",
+  "all norms and residual logits",
+  "embed_tokens",
+  "lm_head",
+  "mtp.* (draft head)",
+  "vision_tower, multi_modal_projector"
+ ]
+}

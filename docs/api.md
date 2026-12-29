@@ -1,6 +1,6 @@
 # API and serving behaviour
 
-Back to the [README](../README.md). What each model supports: [Feature matrix](features.md).
+Back to the [README](../README.md). What each model supports: [Feature matrix](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/features.md).
 
 ## API
 
@@ -238,11 +238,11 @@ out. Mean tokens per decode step is not in the block; `[stats] SpecDecoding` in 
 
 ### Images
 
-`--vision 1` (Qwen4-35B-A3B, Flash-Next, the 27B, Mistral 5 Nano and [DeepSeek-V4.1-Flash](models/deepseek-v4.1-flash.md#images); Docker: the `vision` image) accepts images in OpenAI (`image_url`, data URLs or http(s))
+`--vision 1` (Qwen4-35B-A3B, Flash-Next, the 27B, Mistral 5 Nano and [DeepSeek-V4.1-Flash](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/models/deepseek-v4.1-flash.md#images); Docker: the `vision` image) accepts images in OpenAI (`image_url`, data URLs or http(s))
 and Anthropic (`image` blocks) messages. The vision encoder runs in PyTorch on the last GPU, on DeepSeek-V4.1-Flash on the first (Flash-Next: ~0.6 GB of
 VRAM there, weights streamed from host RAM; 27B: ~1.3 GB; DeepSeek-V4.1-Flash: ~0.7 GB; Mistral 5 Nano: larger images on several GPUs). Image tokens take part in prefix caching, keyed on the image
 content. A 1600×900 screenshot is encoded in about 0.14 s on Flash-Next. Unreadable images and video / audio parts get
-HTTP 400 ([videos](#videos) work on Muse Glimmer 1.5). No vision quality benchmark yet. Details: [docs/advanced.md](advanced.md#image-input).
+HTTP 400 ([videos](#videos) work on Muse Glimmer 1.5). No vision quality benchmark yet. Details: [docs/advanced.md](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/advanced.md#image-input).
 
 Muse Glimmer 1.5 takes the same messages without `--vision 1`: its encoder is part of the engine, needs no PyTorch and works in the standard Docker image.
 
@@ -291,7 +291,7 @@ Two optional fields set how many frames the model sees. They stand next to `url`
 | `max_frames` | `600` | at most this many frames, 2 to 600, spread evenly over the whole video. Two frames take up to 264 prompt tokens, so `60` keeps a video below 8,000 |
 
 Videos work in tool results too. Their sound is ignored, and audio parts get HTTP 400. A video that cannot be read or is over a limit gets
-HTTP 400 with the reason; the limits and file types are on the [model page](models/muse-glimmer-1.5.md#videos). `/v1/models` lists `video`
+HTTP 400 with the reason; the limits and file types are on the [model page](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/models/muse-glimmer-1.5.md#videos). `/v1/models` lists `video`
 under `input_modalities`.
 
 ### Activation steering
@@ -316,7 +316,7 @@ while the prompt to prefill next is short (up to `--prefill-short`, 4,096 tokens
 with one decode step between them; a longer one leaves the running conversations a share by head count (running /
 (running + waiting), between `--prefill-share-min` 0.10 and `--prefill-share` 0.5), and over any 2 seconds they keep
 at least 10 % of the time. With many agents in flight the first token comes several times sooner (numbers under
-[Benchmarks](benchmarks.md)); `--prefill-share-min 0.5` restores the fixed half split. 27B with all decode seats
+[Benchmarks](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/benchmarks.md)); `--prefill-share-min 0.5` restores the fixed half split. 27B with all decode seats
 taken and more requests open than seats: two seats (Flash-Next on 3 cards: four, whose prompts share prefill passes)
 stay for prompts; a reply prefilled there sends its first token and is parked in host memory until a seat frees
 (oldest first; `--park 0` off). A request that does not
@@ -358,10 +358,10 @@ reason; `/props` shows `slots_active` and `slots_peak`, `/api/stats` the counter
 small card in small-VRAM mode on Linux the slots beyond the first are only reserved at start and get their memory,
 from the expert cache, the first time they are used, so the context fit counts one slot (one 8 GB card: 57,344
 tokens instead of 40,960; `FLASH_SLOT_LAZY`). `FLASH_DYN_SLOTS=0` restores 2.0's order (a never-used slot first).
-All switches: [Advanced settings](advanced.md#qwen38-flash-next).
+All switches: [Advanced settings](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/advanced.md#qwen38-flash-next).
 
 **Speculative decoding.** MTP drafts plus lookup drafts (when recent tokens repeat an earlier part of the
-conversation, as in file edits); on the 27B the [DFlash2 block drafter](models/qwen3.8-27b.md#dflash2-block-drafter-27b-on-when-it-fits)
+conversation, as in file edits); on the 27B the [DFlash2 block drafter](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/models/qwen3.8-27b.md#dflash2-block-drafter-27b-on-when-it-fits)
 for a conversation that decodes alone. Greedy and sampled outputs keep the model's distribution.
 
 **Loops.** Inside the thinking, a cycle of 2 or 3 tokens repeated 4 times in a row, or one token repeated 8 times in a
@@ -471,7 +471,7 @@ monitor `server/qetop.py`. Both show the running version and build in the header
   the server still starts, serves at most the pool's length (`max_model_len` in `/v1/models`, the length check) and
   says so in one start-up line (27B on 2 cards with `--max-ctx 1M`, a log of 1.3.5.4): `context: requested 1048576 tokens, KV pool 659456 tokens, served 659456 tokens per conversation`.
 - Conversations that leave VRAM go to a **host-RAM archive** (`FLASH_KV_ARCHIVE_GB` / `QE_KV_ARCHIVE_GB`; by default a third
-  of the RAM left after the model, at least 48 / 32 GB where that fits, see [Host memory](hardware.md#host-memory-flash-next)): returning to a 50K-token conversation is a
+  of the RAM left after the model, at least 48 / 32 GB where that fits, see [Host memory](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/hardware.md#host-memory-flash-next)): returning to a 50K-token conversation is a
   copy, not a recompute.
 - **Restore points at message starts** (Flash-Next): the model carries a recurrent
   state that cannot be cut back to an arbitrary token, so a conversation resumes only where a state was saved. Each
@@ -491,7 +491,7 @@ monitor `server/qetop.py`. Both show the running version and build in the header
 - There is no disk cache by default. With `--disk-cache DIR` (Qwen3.8-27B, Flash-Next and Qwen4 only; 200 GB at most, `--disk-cache-gb`) conversations
   are also written to files and survive a restart: a conversation that returns is read back instead of recomputed. Flash-Next
   has it since 1.3.5.3, experimental; details in
-  [docs/advanced.md](advanced.md#disk-cache). A failing disk costs only the cache; the server keeps serving. Files are
+  [docs/advanced.md](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/advanced.md#disk-cache). A failing disk costs only the cache; the server keeps serving. Files are
   written at `--persist-idle` (120 s idle) and at shutdown, so this covers a graceful restart; the opt-in `--disk-eager` also
   writes after every reply (survives a `kill -9`, at the cost of rewriting the file every turn). On the 27B a conversation
   that shares a pinned system prompt is saved together with it, so each file restores on its own.
@@ -539,5 +539,5 @@ after 16 one-shot conversations on 16 GB, the expert cache keeps 11,327 slots in
 faster), and 15,040 instead of 10,650 with the KV cache in host RAM (`FLASH_KV=ram`, decode 9-11 % faster); one 8 GB
 card with `FLASH_KV=ram` decodes one conversation at 86.4-86.6 instead of 76.4 tok/s; on 8 GB (Linux) the context at
 start is 57,344 tokens instead of 40,960, also with the max at 16, which did not start before. The switches are under
-[Advanced settings](advanced.md#qwen38-flash-next) (`FLASH_DYN_SLOTS`, `FLASH_SLOT_LAZY`); details in
+[Advanced settings](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/advanced.md#qwen38-flash-next) (`FLASH_DYN_SLOTS`, `FLASH_SLOT_LAZY`); details in
 [Serving behaviour](#serving-behaviour).

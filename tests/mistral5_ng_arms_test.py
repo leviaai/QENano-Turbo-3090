@@ -16,6 +16,8 @@ CARDS = (1, 2, 3, 4)
 SUFFIX = {".cuh", ".cu", ".h", ".cpp"}
 # file, text of the line: comparisons that are right for 1, 2, 3 and 4 cards. One that is not found any more has to go
 ALLOWED = [
+    ("capi.cpp", "M5_NG != 1 || !(m[2] > 0.f)"),                       # the floor of the steering dial: one card only, refused on others
+    ("kernels/steer.cuh", "x.floor = NG == 1 && !q.mode"),             # the same, on the card
     ("kv_split.h", "NG == 1 ? one : NG == 2 ? two : NG == 3 ? three : four"),          # ng_pick itself
     ("kv_split.h", "static_assert(NG >= 1 && NG <= 4"),
     ("kv_plan.h", "if constexpr (NG == 1) { h[0]"),                    # a chain with an arm for each

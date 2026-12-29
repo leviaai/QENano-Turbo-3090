@@ -1,5 +1,7 @@
 # Mistral 5 Nano
 
+> From the original, [QEngine 2.7.1](https://github.com/bpx03/QEngine). This fork is for [one card](#one-card) on Linux: install it as the [README](../../README.md) says. The parts about more cards, Docker and Windows apply to the original, and its one-card figures are from a different computer.
+
 Back to the [README](../../README.md). Settings for every model: [common settings](../advanced.md#common-settings).
 
 **Mistral 5 Nano**, run from Mistral's own checkpoint
@@ -67,7 +69,7 @@ QEngine/server/run.sh 8080 --model "$PWD/models/Mistral-5-Nano"
 - **Three NVIDIA cards with 24 GB or more** (or [two](#two-cards), or on Linux [one](#one-card)), or [four with 16 GB or more](#four-cards),
   RTX 3000, 4000 or 5000 series. I can test on RTX 3090 cards only. With more cards, pick the ones to use with `QE_DEVICES`, e.g. `QE_DEVICES=0,1,2`.
 - **GPU P2P is optional.** It is detected at start and needs no setting. Without it the cards exchange their data through
-  host RAM: same text, slower ([with and without GPU P2P](../hardware.md#with-and-without-gpu-p2p)).
+  host RAM: same text, slower ([with and without GPU P2P](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/hardware.md#with-and-without-gpu-p2p)).
 - **Host RAM:** about 12 GB for the server, plus the archive of idle conversations (below), 3.3 GB for the image encoder
   with `--vision 1`, and with `M5_KV=ram` the K/V cache (about 4.75 GB per million tokens). [One card](#one-card) needs much more:
   a computer with 64 GB or more.
@@ -261,7 +263,7 @@ instead.
 
 **Archive of idle conversations:** its size follows the host's RAM: a third of what is left after the rest of the
 server, at least 128 GiB where that fits (137.4 GB on a 256 GB machine, about 45 GB on a 64 GB one;
-[archive size](../advanced.md#archive-default)). It never takes the host below its safety margin of free memory.
+[archive size](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/advanced.md#archive-default)). It never takes the host below its safety margin of free memory.
 `QE_KV_ARCHIVE_GB` sets a size in GiB, `0` turns it off (nothing is reused).
 
 ## Images
@@ -295,7 +297,7 @@ image leaves less than 0.1 GB per card in use for the life of the server.
 
 The Windows installer includes this model, for two, three or four cards; [one card](#one-card) needs Linux. The panel downloads the
 checkpoint and sets up a profile with 262,144 tokens of context for each number of cards, and one with 1M tokens on three. Cards on
-Windows have no GPU P2P, so it is slower there than the numbers below. [Speeds and details](../windows.md#mistral-5-nano)
+Windows have no GPU P2P, so it is slower there than the numbers below. [Speeds and details](https://github.com/bpx03/QEngine/blob/6c62e6df7fdcff2eb86e2636c5f5825da7a6deab/docs/windows.md#mistral-5-nano)
 
 ## Settings
 

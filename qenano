@@ -1,0 +1,51 @@
+#!/bin/bash
+# qenano setup [--check]              build the engine, fetch and check the model (63 GB). --check: only look at this machine
+# qenano up [--mode batch] [--adapter DIR|ZIP] [--vectors DIR] [--env K=V]     start the server on 127.0.0.1:18081 with settings for this machine
+# qenano status | stop | log          the running server
+# qenano test                         one question and an answer
+# qenano speed                        tokens/s: 1 and 16 conversations, 500 tokens each, after a warm-up
+# qenano calibrate [--mode batch]     measure other settings on this machine and keep the winner (about 15 minutes)
+# MODEL_DIR=/path qenano setup        where the model lies or goes (default: models/Mistral-5-Nano here)
+set -euo pipefail
+L=$(dirname "$(readlink -f "$0")"); cd "$L"; PY=$L/.venv/bin/python; U=http://127.0.0.1:18081
+MODEL_ID=mistralai/NemoChonk-Nano-95B-A7B-Preview; MODEL_REV=8b1fcd46eae2d962c3ccdab0d1dc929990ac2a07
+export PATH=$PATH:/usr/local/cuda/bin
+die() { echo "$*" >&2; exit 1; }
+ready() { [ -x "$PY" ] && [ -f run/env.sh ] && [ -f build_mistral5_1/libqmistral5.so ] || die "not set up yet: ./qenano setup"; source run/env.sh; mkdir -p logs results; }
+free_gb() { df --output=avail -BG "$1" | tail -1 | tr -dc 0-9; }
+look() { # what this machine has; the exit status says whether a setup can work
+  local bad=0 p; ok() { echo "  ok    $*"; }; no() { echo "  MISSING  $*"; bad=1; }; hm() { echo "  note  $*"; }
+  [ "$(uname -s)" = Linux ] && ok Linux || no "Linux (one card does not work on Windows)"
+  if command -v nvidia-smi > /dev/null; then g=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader -i 0); case $g in *3090*) ok "$g";; *) hm "$g: only the RTX 3090 24 GB was tested";; esac; else no "an NVIDIA card and driver (nvidia-smi)"; fi
+  if command -v nvcc > /dev/null; then v=$(nvcc --version | sed -n 's/.*release \([0-9.]*\).*/\1/p'); [ "$(printf '%s\n' 13.1 "$v" | sort -V | head -1)" = 13.1 ] && ok "CUDA toolkit $v" || no "CUDA toolkit 13.1 or later (found $v)"; else no "nvcc: CUDA toolkit 13.1 or later, https://developer.nvidia.com/cuda-downloads"; fi
+  for c in g++ git curl; do command -v $c > /dev/null && ok $c || no "$c (Ubuntu: sudo apt install build-essential git curl)"; done
+  p=$(command -v python3.12 || command -v python3 || true); [ -n "$p" ] && "$p" -c 'import sys,venv,ensurepip; sys.exit(sys.version_info[:2]<(3,12))' 2> /dev/null && ok "$("$p" --version)" || no "Python 3.12 or later with venv (Ubuntu: sudo apt install python3.12-venv)"
+  r=$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo); c=$(cat /sys/fs/cgroup/memory.max 2> /dev/null || echo max); [ "$c" != max ] && [ $((c/1073741824)) -lt "$r" ] && r=$((c/1073741824))
+  [ "$r" -ge 60 ] && ok "$r GiB of RAM free" || hm "$r GiB of RAM free: 60 or more keep every expert in RAM; with less it is slower or does not start"
+  grep -qm1 avx2 /proc/cpuinfo && ok "$(nproc) CPU threads, AVX2" || hm "no AVX2: the card does all the work, slower"
+  if [ ! -f "$M/.checked" ]; then d=$M; while [ ! -d "$d" ]; do d=$(dirname "$d"); done; have=$(du -sBG "$M" 2> /dev/null | cut -f1 | tr -dc 0-9); [ $(( $(free_gb "$d") + ${have:-0} )) -ge 70 ] && ok "room for the model in $d" || no "70 GB of free disk for the model in $d (MODEL_DIR=/other/disk ./qenano setup)"; fi
+  return $bad; }
+fetch() { "$L/.venv/bin/hf" download $MODEL_ID --revision $MODEL_REV --local-dir "$M" --include 'consolidated*' --include 'params.json' --include 'tekken.json' --include '*.jinja' --include 'LICENSE*' --include 'README.md' > logs/download.txt 2>&1 || { tail -3 logs/download.txt; return 1; }
+  (cd "$M" && sha256sum --quiet -c "$L/compat/checkpoint.sha256" && touch .checked); }
+case ${1:-help} in
+setup) M=${MODEL_DIR:-$L/models/Mistral-5-Nano}; [[ $M = /* ]] || M=$PWD/$M; echo "this machine:"; look || die "install what is missing, then run this again"
+  [ "${2:-}" = --check ] && exit 0
+  mkdir -p logs results run "$M"; [ -x "$PY" ] || "$(command -v python3.12 || command -v python3)" -m venv .venv
+  "$L/.venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt; D=
+  if [ ! -f "$M/.checked" ]; then echo "model: 63 GB into $M, then its checksums (logs/download.txt)"; fetch & D=$!; trap 'kill $D 2> /dev/null || true' EXIT; fi
+  if [ ! -f build_mistral5_1/libqmistral5.so ]; then echo "engine: about 10 minutes (logs/build.txt)"; NG=1 ARCHS=${ARCHS:-86} bash src/models/mistral5/build.sh > logs/build.txt 2>&1 || { tail -8 logs/build.txt; die "the build failed"; }; fi
+  if [ -n "$D" ]; then echo "waiting for the model"; wait $D || die "the model is not complete: run this again, it goes on where it stopped"; trap - EXIT; fi
+  printf 'export MODEL=%q\n' "$M" > run/env.sh; echo "ready: ./qenano up";;
+up) shift; ready; a=(); while [ $# -gt 0 ]; do case $1 in
+    --vectors) [ -d "${2:?--vectors needs a folder}" ] || die "no folder $2"; a+=(--env "QE_STEER_DIR=$(readlink -f "$2")" --env QE_STEER_DEFAULT=off); shift;;
+    --adapter) d=$("$PY" tools/adapter.py "${2:?--adapter needs a folder or zip}" 1) || exit 1; [ -n "$d" ] || die "no adapter in $2"; a+=(--adapter "$d"); shift;;
+    *) a+=("$1");; esac; shift; done
+  exec "$PY" tools/portable.py up ${a[@]+"${a[@]}"};;
+status|stop) ready; exec "$PY" tools/nanoctl.py "$1";;
+log) ready; exec tail -n 40 -f "$(ls -t logs/server-*.log | head -1)";;
+calibrate) shift; ready; exec "$PY" tools/portable.py calibrate "$@";;
+test) ready; curl -sf -m 120 $U/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"In one sentence: why is the sky blue?"}],"reasoning_effort":"low","max_tokens":400}' | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"].strip())' || die "no answer: ./qenano status, ./qenano log";;
+speed) ready; "$PY" bench/scale.py 18081 warmup 1 500 1 > /dev/null; "$PY" bench/scale.py 18081 speed 1,16 500 1 | "$PY" -c 'import json,sys
+for l in sys.stdin: r=json.loads(l); print(f"{r[\"agents\"]:2d} at once: {r[\"e2e_tps\"]:.0f} tokens/s" if "e2e_tps" in r else r)';;
+*) sed -n '2,9s/^# //p' "$0";;
+esac

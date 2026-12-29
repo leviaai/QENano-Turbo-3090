@@ -100,7 +100,7 @@ struct Engine::Impl {
     std::vector<Block> blocks;
     Card c[1];
     XMap xm; struct { char* base; } xpr[1]; u64 xpb[1]; unsigned short* xtab[1]; int xlayers = 28;
-    bf16* xlatr = nullptr; float* xew = nullptr; bool xlane_step = false, dead = false;
+    bf16* xlatr = nullptr; float* xew = nullptr; bool xlane_step = false, dead = false; int xlane_share = 16;
     static constexpr int SWAP_DEF = 1;
     static int lane_step_env() { return env_int("M5_LANE_STEP", 1); }
     int workers = 8;

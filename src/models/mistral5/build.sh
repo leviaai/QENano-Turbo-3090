@@ -13,8 +13,7 @@ esac
 OUT=${OUT:-../../../build_mistral5$SUF}
 mkdir -p "$OUT"
 CXX=${CXX:-$(command -v g++-15 || command -v g++)}
-NVCC=nvcc   # reproducible builds through cmake/nvcc_repro.sh; a tree without cmake/ uses plain nvcc
-[ -f ../../../cmake/nvcc_repro.sh ] && NVCC="sh ../../../cmake/nvcc_repro.sh nvcc"
+NVCC=nvcc
 # ARCHS="86;89;120": the cards to build for (RTX 3000; 4000; 5000), as CMAKE_CUDA_ARCHITECTURES of the other engines. Unset: the GPUs of this machine, always with 86
 if [ -z "${ARCHS:-}" ]; then ARCHS="$( (nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null || true) | tr -d ' .' | grep -E '^[0-9]+$' || true)"; ARCHS="86 $ARCHS"; fi
 AR=""

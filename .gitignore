@@ -26,3 +26,11 @@ __pycache__/
 *.sqlite
 *.ncu-rep
 bench/results/
+
+# made by ./qenano
+build_mistral5*/
+/run/
+/logs/
+/results/
+/profiles/auto-*.json
+/addons/steerlab/work/
