@@ -1,3 +1,7 @@
+> **This is a fork for one model on one card: Mistral 5 Nano on an RTX 3090.** On top of [QEngine](https://github.com/bpx03/QEngine) 2.7.1 (MIT, Krzysztof Jagus) it has:
+> adapters and expert placement for a single 24 GB card, [steering that changes inside a reply](docs/advanced.md#steering-that-changes-inside-a-reply-mistral-5-nano), recording of activations, and
+> [`addons/steerlab`](addons/steerlab/README.md): from a direction somebody found to its layer, its SAE features and a tested dial. Build it with `NG=1 bash src/models/mistral5/build.sh`. The images and packages below are the original's and do not contain this.
+
 # QEngine
 
 ![QEngine: local AI on RTX 3000, 4000 and 5000 series cards](docs/img/qengine.jpg)
