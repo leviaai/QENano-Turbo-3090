@@ -130,6 +130,39 @@ void Handle::loop() {
 void Handle::leave(Slot& x) {
     if (BatchSeq* q = e->batch_at(x.id)) x.g.drafts = q->dr, x.g.conf = q->conf, e->batch_drop(x.id);
 }
+void Handle::turn(Slot& x) {
+    Slot::Dial& d = x.dial;
+    if (!d.on || steer.empty()) return;
+    const int n = (int)x.toks.size();
+    // A step gives a token for its last one and for every draft that holds. The token behind the point has to come from a steered row, so no draft may be the token the point waits for, or lie behind it
+    const auto cut = [&](auto&& last, int most) {
+        BatchSeq* q = e->batch_at(x.id);
+        std::vector<int>& dr = q ? q->dr : x.g.drafts;
+        auto& cf = q ? q->conf : x.g.conf;
+        size_t k = 0;
+        while (k < dr.size() && (int)k < most && !last(dr[k])) k++;
+        if (k < dr.size()) dr.resize(k), cf.resize(std::min(cf.size(), k));
+        if (q && q->P.size() > k) q->P.resize(k);
+    };
+    if (d.from < 0) {
+        d.seen = std::max(d.seen, (int)x.ids.size());
+        const int first = (int)x.ids.size();
+        if (d.end_tok < 0 || (d.open_tok >= 0 && n > first && x.toks[first] != d.open_tok)) d.from = first;
+        for (; d.from < 0 && d.seen < n; d.seen++) if (x.toks[d.seen] == d.end_tok) d.from = d.seen + 1;
+        if (d.from < 0) { cut([&](int t) { return t == d.end_tok; }, 1 << 30); return; }
+    }
+    if (d.snap && !ends.empty()) {                         // the point moves to the end of the sentence
+        for (int i = std::max(d.from + d.after - 1, (int)x.ids.size()); i < n; i++) if (ends[x.toks[i]]) { d.from = i + 1, d.after = 0, d.snap = false; break; }
+        if (d.snap) { const int free = d.from + d.after - 1 - n; int k = 0; cut([&](int t) { return k++ >= free && ends[t]; }, 1 << 30); return; }
+    }
+    const int at = n - d.from - d.after;                   // tokens behind the point where it begins
+    if (at < 0) cut([](int) { return false; }, -at - 1);
+    float f = at < 0 ? 0.f : d.until > 0 && at >= d.until ? d.hold : d.ramp > 0 ? std::min(1.f, (at + 1) / (float)d.ramp) : 1.f;
+    if (d.live) f *= knob.load();
+    if (f != 0.f) d.mixed = true;
+    if (d.k > 0.f && f != 0.f) { e->steer(x.id, Steer{d.sel.vec, 0, d.sel.lo, d.sel.hi, d.sel.scale, d.t0 + f * (d.t1 - d.t0), d.k, {d.mix[0], d.mix[1], d.mix[2]}}); return; }
+    e->steer(x.id, f != 0.f ? Steer{d.sel.vec, d.sel.mode, d.sel.lo, d.sel.hi, d.sel.scale * f} : Steer{});   // (the same again costs nothing)
+}
 void Handle::plan(Slot& x) {
     x.g.masks = nullptr;
     if (!x.constrained) return;
@@ -178,7 +211,7 @@ static void ready(Gen& g) {                                // on the worker: a s
     if (x.h->waiting && !x.constrained) x.h->news.notify_all();
 }
 void Handle::round(Slot& x) {
-    leave(x), plan(x);
+    leave(x), turn(x), plan(x);
     Gen& g = x.g;
     g.ready = ready, g.user = &x;
     const SpecStats was = g.st;
@@ -239,6 +272,7 @@ void Handle::batch(const std::vector<Slot*>& r) {
         for (Slot& x : s) if (BatchSeq* q = e->batch_at(x.id)) q->hold = true;
         for (Slot* x : r) {
             before[x->id] = x->given;
+            turn(*x);
             if (x->constrained) leave(*x);
             if (BatchSeq* q = e->batch_at(x->id)) { q->hold = false; continue; }
             plan(*x);                                      // also without masks: those of a constraint that has ended must not stay

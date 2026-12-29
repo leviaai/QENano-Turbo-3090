@@ -8,7 +8,8 @@ import signal
 import sys
 import time
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 import uvicorn
 
 from core import routes_anthropic, routes_openai
@@ -31,6 +32,19 @@ def build_app(gen: Generator, args):
     @app.get("/v1/steering")
     async def steering():
         return gen.steer
+
+    if gen.steer.get("vectors"):  # the tokens that end a sentence, for a dial with "snap"
+        ends = [i for i in range(gen.tok.get_vocab_size()) if (s := gen.tok.decode([i], skip_special_tokens=True)) and ("\n" in s or s.rstrip(" )\"'»”").endswith((".", "!", "?")))]
+        gen.engine.steer_ends(ends)
+
+    @app.post("/v1/steering/live")
+    async def steering_live(req: Request):  # the knob of every running and later reply with "live": true
+        try:
+            f = float((await req.json())["scale"])
+        except (ValueError, TypeError, KeyError):
+            return JSONResponse({"error": {"message": '"scale" must be a number', "type": "invalid_request_error"}}, status_code=400)
+        ok = gen.engine.steer_knob(f)
+        return JSONResponse({"scale": f, "ok": ok}, status_code=200 if ok else 400)
 
     vprobe = {"running": False}
 

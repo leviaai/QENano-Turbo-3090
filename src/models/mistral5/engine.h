@@ -32,7 +32,9 @@ constexpr size_t out_words(int seqs, int rows) { return (size_t)(rows > seqs ? r
 constexpr int MAXR = 32;                                // rows per step the buffers and the control block allow
 
 // Activation steering of a sequence (src/common/steer.h): the vector (-1: off), mode 0 add / 1 project, the blocks lo..hi, the request's scale. The cards read it in this form
-struct Steer { int vec = -1, mode = 1, lo = 0, hi = -1; float scale = 1.f; };
+// k > 0: a floor (mode add, one card, decode steps only: the prompt has to be read without it). The write gets c v, c = (t - m . v) k within 0 .. scale, m: the streams behind the write, mixed with `mix` as
+// the next block reads them. So a row that is at the level already gets nothing
+struct Steer { int vec = -1, mode = 1, lo = 0, hi = -1; float scale = 1.f; float t = 0.f, k = 0.f, mix[3] = {}; };
 constexpr const char* STEER_LAYERS = "a layer is a block here, a mixer with the FFN behind it, 40 in all; params.json counts every mixer and every FFN, 72 in all";
 
 struct Config {
@@ -71,6 +73,7 @@ struct Config {
     bool prompts_host = false;   // four cards: rows of a prompt go through host memory whatever the start would measure, so the pool is not mapped for the peers (capi.cpp, after a start that failed for PEER_ROOM)
     bool whole = false;    // four cards, pool -1: a pool too small for ctx for lack of VRAM is an error (capi.cpp plans again), not a shorter context
     bool warm = true;      // seqs > 1: the graphs of all sizes of a step and of the passes are captured at the start, else on first use while every conversation waits
+    std::vector<int> capture;   // blocks whose output capture() writes
     bool taps = false;     // test only: copies of the streams and expert ids for dump_taps
     Config resolved() const {
         Config c = *this;
@@ -240,6 +243,7 @@ public:
     bool check_select();
     bool check_rows(const std::vector<std::vector<int>>& ids, int rows, bool several = false);   // steps with several rows against one row at a time (step_rows_check.cuh); several: only the parts with several texts in a step
     bool check_fault(const std::string& kind, const std::vector<int>& ids);   // provoked faults (step_fault.cuh); false: not handled
+    void capture(const std::string& ids, const std::string& dir, int win);   // step_capture.cuh
     void dump_taps(const std::string& jobs, const std::string& dir);          // step_taps.cuh, needs Config::taps
     bool weight_watch(bool end);                                 // copies the block weights to the host, later compares the cards with them (test only)
     void poison(int seq);                                        // a NaN into its recurrent state (test only)

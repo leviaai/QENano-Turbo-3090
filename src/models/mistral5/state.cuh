@@ -6,8 +6,10 @@ static const char* const PATTERN = "M-M-M*EMEMEM*EMEMEMEM*EMEMEMEM*EMEMEMEM*EMEM
 struct Block { int L; bool mqa; char ffn; int F; };   // tensor index of the mixer, 'E' / '-' / 0, tensor index of the FFN
 static std::vector<Block> make_blocks() {             // MoE tensors sit under the index of their mixer, dense ones under their own
     std::vector<Block> b;
+    const char* top = getenv("M5_TOP_BLOCKS");           // SAE capture: only the first so many blocks
     for (int i = 0; PATTERN[i]; i++) {
         const char c = PATTERN[i];
+        if (top && (int)b.size() >= atoi(top) && (c == 'M' || c == '*')) break;
         if (c == 'M' || c == '*') b.push_back({i, c == '*', 0, -1});
         else b.back().ffn = c, b.back().F = c == '-' ? i : b.back().L;
     }
@@ -367,6 +369,10 @@ struct Engine::Impl {
 
     struct Taps;                      // step_taps.cuh, test only
     std::unique_ptr<Taps> taps;
+    struct Cap;                       // step_capture.cuh
+    std::unique_ptr<Cap> cap;
+    void cap_init();
+    void cap_rows(cudaStream_t s, const float* R, int wb, int at, int n, const float* mix);
     void tap_init();
     void tap_block(Card& c, int b);
 

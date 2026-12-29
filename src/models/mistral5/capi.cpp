@@ -316,7 +316,7 @@ API int qe_start_begin(void* p, const int* ids, int n, int k, u64, int system, c
     for (size_t i = 0; i < h->s.size(); i++) {
         Slot& s = h->s[i];
         if (s.state != Slot::idle) continue;
-        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
+        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.dial = {}, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
         std::fill(std::begin(s.io), std::end(s.io), 0);
         h->newest = (int)i;
         l.unlock();
@@ -565,6 +565,33 @@ API int qe_set_steering_ex(void* p, int vec, float scale, int mode, int lo, int 
     std::lock_guard<std::mutex> l(h->mu);
     return qsteer::steer_select(h->steer, h->steer_def, vec, scale, mode, lo, hi, &h->steer_next);
 }
+// Steering that changes inside a reply: see Slot::Dial (capi_srv.h). After the start, which has to be without steering, before the first step. 1; 0: refused
+API int qe_steer_dial(void* p, int i, int vec, float scale, int mode, int lo, int hi, int end_tok, int open_tok, int after, int ramp, int until, int live, int snap, float hold) {
+    Handle* h = (Handle*)p;
+    Slot* s = slot(p, i);
+    Slot::Dial d;
+    if (!s || !std::isfinite(hold) || s->sel.on() || after < 0 || ramp < 0 || until < 0 || end_tok >= VOCAB || qsteer::steer_select(h->steer, h->steer_def, vec, scale, mode, lo, hi, &d.sel) || !d.sel.on()) return 0;
+    d.on = true, d.live = live != 0, d.snap = snap != 0, d.hold = hold, d.end_tok = end_tok, d.open_tok = open_tok, d.after = after, d.ramp = ramp, d.until = until;
+    h->call([&] { s->dial = d; });
+    return 1;
+}
+// Makes the dial of a slot a floor (engine.h, Steer): behind qe_steer_dial, before the first step. m: t0, t1, k, the three weights of the mix. 1; 0: refused
+API int qe_steer_floor(void* p, int i, const float* m) {
+    Handle* h = (Handle*)p;
+    Slot* s = slot(p, i);
+    if (!s || !s->dial.on || !m || M5_NG != 1 || !(m[2] > 0.f) || s->dial.sel.mode || s->dial.sel.lo != s->dial.sel.hi) return 0;
+    for (int j = 0; j < 6; j++) if (!std::isfinite(m[j])) return 0;
+    h->call([&] { s->dial.t0 = m[0], s->dial.t1 = m[1], s->dial.k = m[2]; for (int j = 0; j < 3; j++) s->dial.mix[j] = m[3 + j]; });
+    return 1;
+}
+API int qe_steer_ends(void* p, const int* ids, int n) {
+    Handle* h = (Handle*)p;
+    std::vector<char> v(VOCAB, 0);
+    for (int i = 0; i < n; i++) if (ids[i] >= 0 && ids[i] < VOCAB) v[ids[i]] = 1;
+    h->call([&] { h->ends = std::move(v); });
+    return 1;
+}
+API int qe_steer_knob(void* p, float f) { if (!std::isfinite(f)) return 0; ((Handle*)p)->knob = f; return 1; }
 API int qe_set_steering(void* p, int vec, float scale) { return qe_set_steering_ex(p, vec, scale, -1, -1, -1); }
 API const char* qe_steer_info(void* p) { return ((Handle*)p)->steer_info.c_str(); }
 API void qe_set_prio(void*, int, int) {}                   // no conversation counts more than another

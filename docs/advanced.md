@@ -1642,6 +1642,30 @@ prompt-end restore point, the host-RAM archive and the shared prefixes alike; GL
 every prefix / prompt-end / answer-end snapshot, the parked replies of time slicing and the archive behind them;
 Inkling-2-Mini: the slots, the prefix store and the parked replies).
 
+### Steering that changes inside a reply (Mistral 5 Nano)
+
+The prompt and the thinking are read without steering; the engine turns the vector on inside the reply, at an exact token:
+
+```json
+"steering": {"vector": "french", "scale": 5, "after": 25, "snap": true, "until": 12, "hold": 0.6}
+"steering": {"vector": "french", "level": 2, "after": 25, "snap": true, "live": true}
+```
+
+| field | effect |
+|---|---|
+| `start` | `"answer"` (default): counted from the first token behind the thinking; `"reply"`: from the first token of all |
+| `after` | tokens that stay as they are |
+| `snap` | wait for the end of the sentence behind `after` |
+| `ramp` | reach the full strength over so many tokens |
+| `until`, `hold` | behind `until` tokens go down to the share `hold` of the strength (0: off) |
+| `level` | a floor instead of a constant push: 0 is ordinary text, 1 the concept's natural level; a token that is there already gets nothing. Needs `NAME.floor.json` beside the vector (`addons/steerlab/tools/calibrate.py`); `scale` is then the most it may add (default 10). One card only |
+| `live` | multiply by the knob of `POST /v1/steering/live` `{"scale": 0.5}`, also in replies that are running |
+
+Drafts are cut at the point where the steering begins, so the first steered token is the one asked for. A conversation whose steering changed is not kept in the prompt cache: its rows were computed with
+different vectors. Its prompt is read again on the next turn; shared system prompts are still reused.
+
+`addons/steerlab` makes such vectors: from a direction that somebody found to its layer, its SAE features and a tested setting.
+
 ### Included vector (Flash-Next)
 
 `vectors/refusal_projection.gguf` with its sidecar (`project` mode, layers 8-33), **off by default**. It projects a

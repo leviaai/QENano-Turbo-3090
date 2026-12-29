@@ -623,6 +623,7 @@ struct Engine::Impl::Prefill {
             else { const bool q8 = mix8(b); q.r[q.nr++] = rd(mix(r, b), q8 ? (bf16*)xm8(p, n, a) : p.xm + at, q8 ? 2 : 0); if (sc) q.r[q.nr++] = rd(y.sc, byown ? p.xs + (u64)l * own * H : p.xs + at, 0); }
             mark(r, 1 + l, "partials in");
             if (m && st) k_pf_own_st<<<m, 384, 0, p.cs[l]>>>(q, sp); else if (m) k_pf_own<<<m, 384, 0, p.cs[l]>>>(q);
+            if (e.cap && w && m && wb + 1 < (int)e.blocks.size() && (w == &Layer::wffn || !e.blocks[wb].ffn)) e.cap_rows(p.cs[l], q.R, wb, n.t0 + a, m, lay(r, wb + 1).mix.c);
             ok();
             CU(cudaEventRecord(p.eS[l], p.cs[l]));
             mark(r, 1 + l, "owner");

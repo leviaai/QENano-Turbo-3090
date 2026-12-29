@@ -19,7 +19,7 @@ from core.stream import bad_input, complete, fault_events, stream_bridge
 from engine import SequenceFault
 from features import logit_bias, tool_choice
 from features.grammar import GrammarError
-from features.steering import resolve_steering
+from features.steering import OFF as STEER_OFF, floor_of, resolve_steering, split_dial
 from features.think_budget import BudgetError, budget_source
 from formats import reply_finish, tool_calls_or_text
 import formats
@@ -106,7 +106,10 @@ def add_routes(app, gen, args, model_name):
                                            "param": "tool_choice"}}, status_code=400)
         no_calls = tchoice is not None and tchoice["mode"] == tool_choice.NONE
         try:
-            steer = resolve_steering(gen.steer, body)
+            plain, dial = split_dial(body)
+            steer = resolve_steering(gen.steer, plain)
+            if dial is not None:  # the prompt is read without steering, the engine turns it on inside the reply
+                dial["sel"], dial["floor"], steer = steer, floor_of(gen.steer, steer, dial), STEER_OFF
         except ValueError as ex:
             return JSONResponse({"error": {"message": str(ex), "type": "invalid_request_error",
                                            "param": "steering"}}, status_code=400)
@@ -138,7 +141,7 @@ def add_routes(app, gen, args, model_name):
                   "max_tokens": body.get("max_completion_tokens") or body.get("max_tokens"),
                   "stop": [stop] if isinstance(stop, str) else stop,
                   "ignore_eos": bool(body.get("ignore_eos")),  # benchmarks (vllm bench serve --ignore-eos)
-                  "grammar": grammar, "tool_choice": tchoice, "steering_sel": steer, "think_budget": budget,
+                  "grammar": grammar, "tool_choice": tchoice, "steering_sel": steer, "steering_dial": dial, "think_budget": budget,
                   "think_budget_src": budget_src,
                   "presence_penalty": body.get("presence_penalty"), "frequency_penalty": body.get("frequency_penalty"),
                   "thinking": reply_thinking(gen, ids, kw),

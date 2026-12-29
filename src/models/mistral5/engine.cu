@@ -127,6 +127,7 @@ static void par(int n, const std::function<void(int)>& f) {
 #include "step_uneven.cuh"
 #include "step_steer.cuh"
 #include "step_taps.cuh"
+#include "step_capture.cuh"
 #include "step_vram.cuh"
 #include "step.cuh"
 #include "step_profile.cuh"

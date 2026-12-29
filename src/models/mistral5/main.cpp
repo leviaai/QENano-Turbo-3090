@@ -52,6 +52,7 @@ static const char* USAGE =
     "                --lk-min N (6) --lk-lo N (4): a match of N tokens drafts that many if the MTP layer agrees; --lk-hi N (12) --lk-lmax N (7): a match this long drafts at once\n"
     "  --mtp-basis weights|full|FILE   the draft head: on 512 directions derived from the weights (default), the full one, or directions from a file (m5_draft.py basis); --draft-log FILE: depth, right or wrong, probability of every draft\n"
     "  --temp T --top-p P --top-k K --min-p P --seed S   sampling, with --mtp and --ids or --jobs, or with --batch or --rows (default: greedy); --check-sample N: the sampler against the rule on the host, N draws a case (test only)\n"
+    "  --capture IDS.bin DIR WIN --cap-blocks 29,30   what the mixer behind these blocks reads, for every token of IDS.bin (int32; windows of WIN tokens): DIR/b<block>.f16. M5_TOP_BLOCKS=N: loads the first N blocks only\n"
     "  --check-mtp N   N tokens with drafts against plain steps: text, state, stops, NaN (test only)\n"
     "  --plan-arms N:1,0,1,0   with --batch and --mtp: the choice of rows and drafts of batches and that of 2.6.2 (0) in turn; at most N of the prompts at once, each to its end (test only)\n"
     "  --mtp-dump NP,N,DEPTH[,pf] FILE   drafter passes over the text of --ids, for m5_draft.py check (test only, step_mtp_check.cuh)\n"
@@ -506,6 +507,7 @@ int main(int argc, char** argv) try {
     bool several = false;
     std::vector<int> brl;                                  // --rows
     std::string tok;
+    std::string capf; int capw = 0;
     std::string sfile, slay;                               // --steer
     int smode = -1; bool csteer = false;
     int churn = 0, mrows = 32, cmulti = 0, ccuts = 0, pblocks = 3;
@@ -573,6 +575,8 @@ int main(int argc, char** argv) try {
         else if (a == "--check-mtp") cmtp = atoi(val().c_str());
         else if (a == "--mtp-dump") mdump = val(), mfile = val();
         else if (a == "--taps") taps = val(), tapdir = val();
+        else if (a == "--capture") capf = val(), tapdir = val(), capw = atoi(val().c_str());
+        else if (a == "--cap-blocks") { std::istringstream is(val()); for (std::string x; std::getline(is, x, ',');) cfg.capture.push_back(atoi(x.c_str())); }
         else if (a == "--plan-arms") arms = val();
         else if (a == "--draft-tables") dtab = val(), tapdir = val();
         else if (a == "--state-hash") shash = true;
@@ -598,7 +602,7 @@ int main(int argc, char** argv) try {
         else { fputs(USAGE, a == "--help" ? stdout : stderr); return a == "--help" ? 0 : 2; }
     }
     if (prof) cfg.warm = false;                            // the stage table names the launches of the graph that was captured last
-    if (ids.empty() && check.empty() && !pfb && taps.empty() && dtab.empty() && jobs.empty() && tf.empty()) { fputs(USAGE, stderr); return 2; }
+    if (ids.empty() && check.empty() && !pfb && taps.empty() && capf.empty() && dtab.empty() && jobs.empty() && tf.empty()) { fputs(USAGE, stderr); return 2; }
     if (!sfile.empty()) {
         const qsteer::SteerSpec v = qsteer::steer_load(sfile, "", m5::H, m5::Engine::model_blocks(), cfg.model, m5::STEER_LAYERS);
         int lo = -1, hi = -1;
@@ -666,6 +670,7 @@ int main(int argc, char** argv) try {
     if (csteer) return e.check_steer(prompts.at(0)) ? 0 : 1;
     if (watch) e.weight_watch(false);
     if (!taps.empty()) { e.dump_taps(taps, tapdir); return 0; }
+    if (!capf.empty()) { e.capture(capf, tapdir, capw); return 0; }
     if (!dtab.empty()) { e.dump_drafts(dtab, tapdir, cfg.mtp); return 0; }
     if (!jobs.empty()) {
         const bool ok = run_jobs(e, cfg, jobs, jout, so, smp, plain, idsf, ref);

@@ -73,6 +73,10 @@ struct Slot {
     std::atomic<int> pos{0};           // prompt rows prefilled
     Sampling sp;
     qsteer::SteerSel sel;              // the request's steering: set at its start, its rows and saved states carry it
+    // Steering that changes inside the reply (qe_steer_dial): off for the prompt and up to the token end_tok (-1: from the reply's first token; open_tok >= 0: also from the first one when that is not open_tok, a reply without thinking) and `after` more tokens, then up to
+    // sel.scale over `ramp` tokens, `until` tokens behind the start (0: never) down to the share `hold` of it. live: times Handle::knob. mixed: the rows were computed with different steerings, so no cache may keep them
+    struct Dial { bool on = false, live = false, mixed = false, snap = false; qsteer::SteerSel sel; int end_tok = -1, open_tok = -1, after = 0, ramp = 0, until = 0; float hold = 0.f, t0 = 0.f, t1 = 0.f, k = 0.f, mix[3] = {};   // k > 0: a floor (Steer), which goes from t0 to t1; sel.scale is then the most it may add
+        int seen = 0, from = -1; } dial;
     Gen g;                             // of the worker
     std::deque<int> q;                 // tokens that the server has not taken
     bool ended = false, constrained = false, in_round = false, want = false;   // ended: g.stop or fault says why; want: a step call waits for a round of this slot
@@ -181,6 +185,9 @@ struct Handle {
     void loop();
     void round(Slot& s);               // of one slot
     void batch(const std::vector<Slot*>& r);
+    std::vector<char> ends;            // qe_steer_ends: tokens that end a sentence; a dial with `snap` waits for the next one behind `after`
+    std::atomic<float> knob{1.f};      // qe_steer_knob: the live factor of every dial with `live`
+    void turn(Slot& s);                // the dial of a reply, before each of its steps
     void leave(Slot& s);               // out of the engine's batch, its drafts back into g
     bool start(Slot& s, int system);   // pages, the known part from the archive; system: end of the system part. False: no room now
     // K/V in host RAM: the pages of a very long prompt need more pinned memory than lies ready (FREE_AHEAD). Pinned in one call, on the worker and under mu, 4.2 GB held every running reply

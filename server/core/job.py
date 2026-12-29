@@ -119,6 +119,11 @@ class Job:
         e.set_steering(*p.get("steering_sel", STEER_DEFAULT))  # this request's steering (keys the cached prefixes)
         self.slot = e.start_begin(self.ids, g.args.mtp_k, self.affinity, g.system_end(self.ids),
                                   getattr(self.ids, "mm", None))
+        dial = p.get("steering_dial")
+        if dial is not None:
+            waits = dial["start"] == "answer" and g.think_ids.ok
+            e.steer_dial(self.slot, dial["sel"], dial, g.think_ids.end if waits else -1,
+                         -1 if not waits or g.think_ids.start in list(self.ids[-3:]) else g.think_ids.start)  # (a prompt that opened it itself)
         flag = getattr(self.cancelled, "flag", None)
         if flag is not None and hasattr(e, "set_abort_flag"):  # [srv-disconnect] DSV4: the cancel stops a prefill inside its call
             e.set_abort_flag(self.slot, flag)

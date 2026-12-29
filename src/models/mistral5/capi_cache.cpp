@@ -463,7 +463,7 @@ void Handle::finish(Slot& x) {
         if (x.fault.find("NaN or Inf") != std::string::npos) ar->drop_all(c, x.system);
         else if (++c->failed > 1) ar->drop(c);             // another fault, as a graph that could not be made, says nothing about the rows: once it may stay
     }
-    const bool save = good && ar->on() && n >= 32 && n > x.reused && e->alive(x.id), brief = save && too_short(x, n);
+    const bool save = good && !x.dial.mixed && ar->on() && n >= 32 && n > x.reused && e->alive(x.id), brief = save && too_short(x, n);
     if (brief && getenv("M5_CACHE_LOG")) fprintf(stderr, "mistral5: slot %d: %d tokens, %d of them its system prompt: not kept (M5_ARCHIVE_MIN_TOKENS=%d)\n", x.id, n, std::min(n, x.system), archive_min);
     if (save && !brief) {
         const bool exact = x.state == Slot::prompt || (x.ended && x.q.empty());   // else the engine is ahead of the text that the client has, and a state before it is needed

@@ -109,6 +109,7 @@ Engine::Impl::Impl(const Config& x) : Impl(x, nullptr) {
     pool_init();
     par(NG, [&](int r) { c[r].use(), preload_kernels(); });   // behind the pool: it keeps its size, the code goes into what is left free beside it, as before
     if (cfg.taps) tap_init();
+    if (!cfg.capture.empty()) cap_init();
     steer_init();
     placer_start();                                       // in front of the graphs: they hold the addresses of its words
     if constexpr (XTAB) if (!xw && xrec && env_int("M5_XSTAMP", 0)) c[0].use(), xw = c[0].mal<unsigned>((u64)xlayers * XW, true), xh0 = XP_NONE;   // the stamps of the window without the exchange: no place counts as "no slot", so nothing waits

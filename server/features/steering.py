@@ -13,6 +13,10 @@ _SIGS = {
     "qe_set_steering": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_float]),
     "qe_set_steering_ex": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_float, ctypes.c_int, ctypes.c_int,
                                           ctypes.c_int]),
+    "qe_steer_dial": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float] + [ctypes.c_int] * 10 + [ctypes.c_float]),
+    "qe_steer_floor": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
+    "qe_steer_ends": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int]),
+    "qe_steer_knob": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_float]),
     "qe_steer_info": (ctypes.c_char_p, [ctypes.c_void_p]),
     "qe_capture": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int, ctypes.c_int,
                                   ctypes.POINTER(ctypes.c_float)]),
@@ -66,6 +70,27 @@ class SteeringMixin:
         if r != 0:
             raise ValueError("bad steering selection: vector %d, mode %d, layers %d..%d" % (vec, mode, lo, hi))
 
+    def steer_dial(self, slot, sel, d, end_tok, open_tok=-1):
+        """Steering inside the reply of a slot that was started without: d from split_dial. end_tok: the token behind which
+        the answer begins (-1: at once); open_tok: the model opens its thinking itself with this token, a reply that
+        begins with another one is the answer."""
+        f = self._steer_fn("qe_steer_dial")
+        if f is None or not f(self.h, int(slot), int(sel[0]), float(sel[1]), int(sel[2]), int(sel[3]), int(sel[4]),
+                              int(end_tok), int(open_tok), d["after"], d["ramp"], d["until"], int(d["live"]), int(d["snap"]), d["hold"]):
+            raise ValueError("the engine refused the steering dial")
+        if d.get("floor"):
+            f = self._steer_fn("qe_steer_floor")
+            if f is None or not f(self.h, int(slot), (ctypes.c_float * 6)(*d["floor"])):
+                raise ValueError("the engine refused the steering floor")
+
+    def steer_ends(self, ids):
+        f = self._steer_fn("qe_steer_ends")
+        return bool(f is not None and f(self.h, (ctypes.c_int * len(ids))(*ids), len(ids)))
+
+    def steer_knob(self, f):
+        fn = self._steer_fn("qe_steer_knob")
+        return bool(fn is not None and fn(self.h, float(f)))
+
     def capture(self, ids, r0, layers, hidden):
         """Mean layer-output residual over the positions [r0, len(ids)) of a fresh unsteered prefill: a flat ctypes
         float array of layers * hidden (layer-major)."""
@@ -77,6 +102,52 @@ class SteeringMixin:
         if f(self.h, arr, len(ids), int(r0), out) != 0:
             raise RuntimeError("capture failed (prompts in flight or no free slot)")
         return out
+
+
+_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level"}
+
+
+def split_dial(body):
+    """"steering" with any of start ("answer": behind the thinking, the default; "reply": from the first token), after, ramp,
+    until (tokens), snap (bool: wait for the end of the sentence) and live (bool: times the knob of POST /v1/steering/live) -> (body without them, dial); else (body, None)"""
+    st = body.get("steering")
+    if not isinstance(st, dict) or not _DIAL & set(st):
+        return body, None
+    d = {"start": st.get("start", "answer"), "live": st.get("live", False), "snap": st.get("snap", False)}
+    if d["start"] not in ("answer", "reply") or not isinstance(d["live"], bool) or not isinstance(d["snap"], bool):
+        raise ValueError('"steering.start" must be "answer" or "reply", "steering.live" and "steering.snap" true or false')
+    for k in ("after", "ramp", "until"):
+        d[k] = st.get(k, 0)
+        if isinstance(d[k], bool) or not isinstance(d[k], int) or not 0 <= d[k] < 1 << 20:
+            raise ValueError('"steering.%s" must be a number of tokens' % k)
+    h = st.get("hold", 0.0)
+    if isinstance(h, bool) or not isinstance(h, (int, float)) or not abs(h) < 100:
+        raise ValueError('"steering.hold" must be a number: the share of the scale that stays behind "until" tokens')
+    d["hold"] = float(h)
+    if "level" in st:  # a floor instead of a constant push: 0 the level of ordinary text, 1 the concept's own; "scale" is then the most it may add
+        v = st["level"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 20:
+            raise ValueError('"steering.level" must be a number from 0 to 20')
+        if st.get("mode") not in (None, "add"):
+            raise ValueError('"steering.level" goes with mode "add"')
+        d["level"] = float(v)
+    st = {k: v for k, v in st.items() if k not in _DIAL}
+    if "level" in d:
+        st.setdefault("scale", 10.0)
+    return dict(body, steering=st), d
+
+
+def floor_of(info, sel, d):
+    """The six numbers of qe_steer_floor for a dial with "level", from NAME.floor.json beside the vector (calibrate.py)"""
+    if "level" not in d:
+        return None
+    f = info["vectors"][sel[0]]["file"].rsplit(".", 1)[0] + ".floor.json"
+    try:
+        with open(f) as h:
+            c = json.load(h)
+        return [c["zero"], c["zero"] + d["level"] * (c["one"] - c["zero"]), c["k"], *c["mix"]]
+    except (OSError, ValueError, KeyError) as ex:
+        raise ValueError('"steering.level": the vector has no calibration (%s: %s)' % (f.rsplit("/", 1)[-1], type(ex).__name__))
 
 
 def resolve_steering(info, body):

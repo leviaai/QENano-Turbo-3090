@@ -18,13 +18,14 @@ static_assert(NG * DOTW <= DOTL * 32, "every part of the dot product has a lane 
 struct ArS {                                             // Ar for a step with a steered row
     ArP p; StrP s;
     static constexpr int WPB = Ar::WPB, blocks = Ar::blocks;
-    struct Pre { float v[ARV], sc; bool on, dot; };      // this lane's values of the direction; dot: they are multiplied with s . w
+    struct Pre { float v[ARV], sc, t, k, mix[3]; bool on, dot, floor; };      // this lane's values of the direction; dot: they are multiplied with s . w
     DI Pre pre_w(int w, int row) const {
         Pre x{};
         if (w >= ARW) return x;
         const Steer q = s.st[p.e.ctl->seq[row]];
         if (!st_on(s, q)) return x;
-        x.on = true, x.dot = q.mode, x.sc = q.scale;
+        x.on = true, x.floor = NG == 1 && !q.mode && q.k > 0.f, x.dot = q.mode || x.floor, x.sc = q.scale, x.t = q.t, x.k = q.k;
+        for (int i = 0; i < 3; i++) x.mix[i] = q.mix[i];
         const float* v = st_vec(s, q) + ARV * w;
 #pragma unroll
         for (int j = 0; j < ARV; j++) if (ARV * w + j < H) x.v[j] = v[j];
@@ -62,15 +63,20 @@ struct ArS {                                             // Ar for a step with a
         }
         if (x.dot) {                                     // of the rounded values, which are the ones that all cards add up
             float d = 0.f;
+            if (x.floor && in) Hc::get(R, r, w);         // the level behind this write: of the streams as the next block mixes them
 #pragma unroll
-            for (int j = 0; j < ARV; j++) d = fmaf(u24(a[j]), x.v[j], d);
+            for (int j = 0; j < ARV; j++) {
+                float y = u24(a[j]);
+                if (x.floor) { const float s1 = y; y = 0.f; for (int i = 0; i < 3; i++) y = fmaf(x.mix[i], fmaf(r[i][j], p.ret[i], p.wc[i] * s1), y); }
+                d = fmaf(y, x.v[j], d);
+            }
             d = wsum(d);
             if (lane == 0)
 #pragma unroll
                 for (int g = 0; g < NG; g++) stw(own && g == me ? (char*)(own + (w >> 5)) : p.e.wr[g] + base + (slot + me * ARW + DOT0 + (w >> 5)) * 16, __float_as_uint(d), 0u, 0u, t32);   // to this card too
         }
         PMARK(pr, 2);
-        if (in) Hc::get(R, r, w);
+        if (in && !x.floor) Hc::get(R, r, w);
         const char* q = p.e.rd + base + slot * 16;
         auto part = [&](int i) { return own && i / DOTW == me ? (const char*)(own + i % DOTW) : q + (i / DOTW * ARW + DOT0 + i % DOTW) * 16; };
         const char* p0 = reads ? part(lane) : (const char*)(own + DOTW);
@@ -136,7 +142,7 @@ struct ArS {                                             // Ar for a step with a
             for (int j = 0; j < ARV; j++) s_[j] += u24(b[j]);
         }
         if (x.on) {
-            const float c = x.dot ? -x.sc * dot : x.sc;
+            const float c = x.floor ? fminf(x.sc, fmaxf(0.f, (x.t - dot) * x.k)) : x.dot ? -x.sc * dot : x.sc;
 #pragma unroll
             for (int j = 0; j < ARV; j++) s_[j] = fmaf(c, x.v[j], s_[j]);
         }
