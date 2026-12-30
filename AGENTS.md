@@ -1,11 +1,11 @@
 # QENano Turbo 3090: notes for coding agents
 
-Fork of https://github.com/bpx03/QEngine (2.7.3) for one model on one card: Mistral 5 Nano, RTX 3090, Linux.
+Fork of https://github.com/bpx03/QEngine (2.7.3) for one model, Mistral 5 Nano, on one RTX 3090 (or two: `up --cards 2`), Linux.
 
 | Path | Holds |
 |---|---|
 | `qenano` | setup, start, stop, test, speed |
-| `src/models/mistral5/` | the engine; read its `AGENTS.md` first. One library (`build_mistral5/`) for 1 to 4 cards; the launcher starts it on one |
+| `src/models/mistral5/` | the engine; read its `AGENTS.md` first. One library (`build_mistral5/`) for 1 to 4 cards; the launcher starts it on one, or two with `--cards` |
 | `src/common/` | shared code of the original |
 | `server/` | HTTP server (`AGENTS.md`); `qe_capi.h` is the C API. Code for other models is still in it, unused, to keep merges from the original simple |
 | `tools/portable.py`, `tools/nanoctl.py` | settings for this machine; the running server, adapters |

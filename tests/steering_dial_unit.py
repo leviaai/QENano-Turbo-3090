@@ -37,6 +37,13 @@ def main():
             json.dump({"zero": -10.0, "one": 5.0, "k": 0.5, "mix": [1, 2, 3]}, f)
         assert floor_of(INFO, (0, 1, -1, -1, -1), d) == [-10.0, 20.0, 0.5, 1, 2, 3]
         info = {"default": None, "vectors": [INFO["vectors"][0], {"name": "g", "file": t + "/g.gguf"}]}
+        for st in ({"vector": "v", "when": "g", "scale": -4}, {"vector": "v", "level": 2}, {"vector": "v", "avoid": True}):   # needs one card: a reason, not a failure in the middle of the reply
+            try:
+                check(dict(info, cards=2), st)
+                raise AssertionError("two cards: refused")
+            except ValueError as ex:
+                assert "one card" in str(ex)
+        check(dict(info, cards=2), {"vector": "v", "scale": 3, "after": 5})
         _, d = split_dial({"steering": {"vector": "v", "avoid": True, "when": "g"}})
         assert d["avoid"] and d["level"] == 0 and floor_of(info, (0, 1, -1, -1, -1), d)[:2] == [-10.0, -10.0]
         for c, w, want in (({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0], "gate": 3}, "g", 3), ({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0]}, "g", 4), ({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0], "gate": 3}, {"vector": "g", "above": 2}, 16)):

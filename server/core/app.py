@@ -33,6 +33,7 @@ def build_app(gen: Generator, args):
     app = FastAPI()
     model_name = args.served_name
     gen.steer = gen.engine.steer_info()  # activation steering vectors loaded by the engine (server/steering.py)
+    gen.steer["cards"] = len([d for d in str(gen.args.devices).split(",") if d.strip()])  # "when" and "level" work on one card only
 
     @app.get("/")
     async def start(req: Request):

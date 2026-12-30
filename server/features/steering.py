@@ -200,6 +200,11 @@ def split_dial(body):
     return dict(body, steering=st), d
 
 
+def one_card(info, field):
+    if info.get("cards", 1) > 1:
+        raise ValueError('"steering.%s" needs a server on one card; this one runs on %d. A plain push ("vector" and "scale") works here' % (field, info["cards"]))
+
+
 def _levels(info, i):
     f = info["vectors"][i]["file"].rsplit(".", 1)[0] + ".floor.json"
     try:
@@ -214,6 +219,7 @@ def gate_of(info, d):
     """(vector index, threshold, mix) of qe_steer_gate for a dial with "when": from NAME.floor.json of the detector; without "above" its own "gate", else half way to the concept"""
     if "when" not in d:
         return None
+    one_card(info, "when")
     name, above = d["when"]
     names = [v["name"] for v in info["vectors"]]
     if name not in names:
@@ -227,6 +233,7 @@ def floor_of(info, sel, d):
     """The six numbers of qe_steer_floor for a dial with "level", from NAME.floor.json beside the vector (calibrate.py)"""
     if "level" not in d:
         return None
+    one_card(info, "level")
     c = _levels(info, sel[0])
     return [c["zero"], c["zero"] + d["level"] * (c["one"] - c["zero"]), c["k"], *c["mix"]]
 

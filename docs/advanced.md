@@ -342,6 +342,8 @@ engine's own code, for several numbers of threads, while the card copies experts
 other, a server with eight does not. The processor then gets the share of the missing experts that is its share of what both do together (`M5_LANE_SHARE`), with the fewest threads that do as well as
 more (`M5_LANE_WORKERS`). If both together are not 10 % faster than the link alone, the processor computes none while a reply is written (`M5_LANE_STEP=0`).
 
+**Two cards:** `./qenano up --cards 2` (or `--cards 0,2`, as `nvidia-smi` numbers them) uses the engine's own settings for several cards; nothing is measured, since the split is for one card only. LoRA finetunes and the steering fields `when`, `level` and `avoid` need one card and are refused with the reason.
+
 `./qenano measure` measures again, for example when something else was running the first time. `./qenano up --no-measure` starts without. If the measurement is not possible (no `g++`, for example), the
 start goes on with safe settings. `.venv/bin/python tools/portable.py plan` shows what was found and why.
 

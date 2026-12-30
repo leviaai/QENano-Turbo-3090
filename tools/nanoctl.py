@@ -193,12 +193,12 @@ def launch(base, port, profile, adapter, extra=None):
     prof = jload(os.path.join(ROOT, "profiles", profile + ".json"))
     tree = os.path.join(ROOT, prof["tree"])
     env = {k: v for k, v in os.environ.items() if not k.startswith(("M5_", "QE_"))}   # nothing inherited changes a profile
-    env.update(prof["env"], **(extra or {}), QE_DEVICES="0", QE_STRICT_MODEL="1")
+    env.update(prof["env"], **(extra or {}), QE_DEVICES=prof.get("devices", "0"), QE_STRICT_MODEL="1")
     model, rep = STOCK_ID, None
     if adapter:
         rep, nat = validate(base, adapter)
         if not prof.get("adapters"):
-            raise Refused(f"profile {profile} runs without adapters")
+            raise Refused(f"profile {profile} runs without adapters" + (": a finetune needs one card" if "," in prof.get("devices", "0") else ""))
         d = os.path.join(RUN, "compiled", rep["adapter_sha256"][:16])
         os.makedirs(d, exist_ok=True)
         nf.write_native(f"{d}/adapter.safetensors", nat)

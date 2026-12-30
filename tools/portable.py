@@ -4,6 +4,7 @@
   portable.py plan      [--mode interactive|batch] [--host-file F]   dry run: allocation, settings, reasons. Loads nothing.
   portable.py up        [--mode ...] [--adapter DIR]                 start with override > calibrated > measured > safe settings; falls back if the start fails.
                                                                      The first start on a machine measures it (tools/lane_probe.cpp); --no-measure leaves that out
+  portable.py up        --cards 2                                    on two cards (or --cards 0,2: these ones). Nothing to split: the engine keeps and exchanges experts on the cards by itself
   portable.py measure                                                stop the server and measure the machine again
   portable.py calibrate [--mode ...]                                 stop the server, measure the candidates, save the winner, start it
   portable.py override  --set helpers=8 --set cpus=gpu-socket | --clear
@@ -165,7 +166,7 @@ def detect(h):
         if gnode is None:
             notes.append("the GPU's NUMA node is not visible: no choice of socket")
         if len(h.smi().strip().splitlines()) > 1:
-            notes.append("more than one GPU is visible: only device 0 is used")
+            notes.append("more than one GPU is visible: only device 0 is used, unless up gets --cards 2")
     here = set(nodes.get(gnode, {}).get("allowed_cpus", []))
     sockets = {pkg[c] for c in here} - {""}
     near = sorted(c for c in allowed if pkg[c] in sockets) if sockets else []
@@ -476,6 +477,39 @@ def up(s, hw, eng, mode, adapter=None, extra=()):
     return 1
 
 
+def pick_cards(text, seen):
+    """--cards: "2" (the first two) or "0,2" (the numbers that nvidia-smi shows). seen: [(number, name, MiB free)]. -> "0,2" """
+    if not re.fullmatch(r"\d+(,\d+)*", text or ""):
+        raise SystemExit(f"--cards {text}: a number of cards (2) or their numbers in nvidia-smi (0,2)")
+    have = [str(n) for n, _, _ in seen]
+    ids = text.split(",") if "," in text else have[:int(text)] if 0 < int(text) <= len(have) else None
+    if not ids or len(set(ids)) != len(ids) or not set(ids) <= set(have):
+        raise SystemExit(f"--cards {text}: this machine shows {len(have)} card(s): {', '.join(have) or 'none'}")
+    if len(ids) > 2:
+        raise SystemExit("--cards: one or two cards. The engine can use up to four, but only one and two were tested here")
+    return ",".join(ids)
+
+
+def cards_seen():
+    try:
+        t = subprocess.run(["nvidia-smi", "--query-gpu=index,name,memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [(int(a), b, float(c)) for a, b, c in (([x.strip() for x in l.split(",")] for l in t.splitlines() if l.count(",") == 2))]
+
+
+def up_cards(ids, eng, mode, adapter=None, extra=()):
+    """several cards: the engine's own settings. The split between processor and link is for one card only"""
+    if adapter:
+        raise SystemExit("a finetune needs one card: leave --cards out, or start without the finetune")
+    name = f"auto-{mode}-cards"
+    store(os.path.join(ROOT, "profiles", name + ".json"), {"generated_by": "portable.py, made again at every start", "tree": eng["tree"], "build": eng["build"], "adapters": False, "max_ctx": 262144, "devices": ids, "env": {"QE_READ_AHEAD": "0"}})
+    p = nanoctl("serve", "--profile", name, "--no-restore", *(y for x in extra for y in ("--env", x)))
+    out = (p.stdout + p.stderr).strip()
+    print(f"serving on cards {ids}\n{out}" if p.returncode == 0 else f"the start on cards {ids} failed\n{out[-900:]}", file=sys.stdout if p.returncode == 0 else sys.stderr)
+    return p.returncode
+
+
 def measure(label, level, tokens=300):
     p = subprocess.run([sys.executable, os.path.join(ROOT, "bench/scale.py"), "18081", label, str(level), str(tokens), "1"], capture_output=True, text=True, timeout=400)
     r = [json.loads(l) for l in p.stdout.splitlines() if l.startswith("{")]
@@ -566,6 +600,7 @@ def main():
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help=str(KEYS))
     ap.add_argument("--clear", action="store_true")
     ap.add_argument("--no-measure", action="store_true", help="up: do not measure the machine at its first start")
+    ap.add_argument("--cards", metavar="2|0,1", help="up: how many cards, or which ones (default: the first one only)")
     a = ap.parse_args()
     if a.cmd == "override":
         o = load(f"{STORE}/override.json") or {}
@@ -577,10 +612,21 @@ def main():
     hw, eng = detect(Host(load(a.host_file)) if a.host_file else Host()), engine()
     if a.cmd == "plan":
         return show(hw, eng, a.mode)
+    ids = pick_cards(a.cards, cards_seen()) if a.cards and a.cmd == "up" else "0"
+    if a.cards and a.cmd != "up":
+        raise SystemExit("--cards is for up only: measure and calibrate look at one card")
+    if "," not in ids and ids != "0":
+        raise SystemExit(f"--cards {ids}: one card is always card 0")
     for w in warnings(hw):
         print("warning:", w, file=sys.stderr)
     if not hw["gpu"]:
         return 1
+    if "," in ids:
+        nanoctl("stop")                                      # the free memory below must not count our own server
+        for n, name, free in cards_seen():
+            if str(n) in ids.split(",") and (free < 22500 or "3090" not in name):
+                print(f"warning: card {n} ({name}): {free:.0f} MiB free; only RTX 3090 24 GB cards with nothing else on them were tested", file=sys.stderr)
+        return up_cards(ids, eng, a.mode, a.adapter, a.env)
     if a.cmd == "calibrate":
         return calibrate(hw, eng, a.mode)
     if a.cmd == "measure" or (not a.no_measure and wants_probe(hw, eng, a.mode)):

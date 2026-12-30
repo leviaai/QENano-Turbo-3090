@@ -208,6 +208,16 @@ def test_a_disturbed_measurement_is_repeated(monkeypatch, tmp_path):
     o = P.probe(hw, E); assert ran == ["4", "16", "16"] and o["batch"]["link_alone"] == 7500
 
 
+def test_cards():
+    seen = [(0, "RTX 3090", 24000), (1, "RTX 3090", 24000), (2, "RTX 3090", 24000)]
+    assert [P.pick_cards(x, seen) for x in ("1", "2", "0,2", "1,0")] == ["0", "0,1", "0,2", "1,0"]
+    for bad in ("0", "4", "3", "0,3", "1,1", "a", "0,", ""):
+        with pytest.raises(SystemExit):
+            P.pick_cards(bad, seen)
+    with pytest.raises(SystemExit):
+        P.up_cards("0,1", ENG, "interactive", adapter="x")
+
+
 def test_a_failed_measurement_does_not_stop_the_start(monkeypatch, tmp_path):
     hw, E = see("desktop-avx2"), {**ENG, "split": True}
     monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "probe_program", lambda e: (None, "no g++"))

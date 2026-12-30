@@ -1,10 +1,10 @@
 # QENano Turbo 3090
 
-**Mistral 5 Nano (95B) on a single RTX 3090: 131 tokens/s for one conversation, 241 for sixteen.**
+**Mistral 5 Nano (95B) on a single RTX 3090: 131 tokens/s for one conversation, 241 for sixteen. On two: 357 and 671.**
 
 **Made for rented GPUs.** This is mainly a cheap way to run Nano on a rented machine, such as one from [Vast.ai](https://vast.ai): a small card plus enough RAM for the rest of the model, instead of a big card that holds all of it. [What to rent](#what-to-rent).
 
-A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof Jagus, cut down to one model on one card, tuned for it, and extended with LoRA finetunes and steering you can turn while the model writes.
+A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof Jagus, cut down to one model on one card (or [two](#two-cards)), tuned for it, and extended with LoRA finetunes and steering you can turn while the model writes.
 
 | 500-token replies, tokens/s | 1 conversation | 16 conversations |
 |---|---|---|
@@ -12,7 +12,17 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof J
 | **QENano Turbo 3090** | **131** | **241** |
 | | **2.1x** | **3.2x** |
 
-<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: a machine with one memory node (Threadripper PRO 3955WX, 15 processors allowed, 2026-12-30) gave 121 and 189 with the split that the first start measured there, 8 of 16, and 103 to 112 and 151 to 154 without helpers. A desktop with two memory channels has not been measured. A fresh install of this repository on a second machine (2 x EPYC 7642, shared with other users, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
+<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: see the second table. A desktop with two memory channels has not been measured. A fresh install of this repository on a second machine (2 x EPYC 7642, shared with other users, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
+
+**Other machines and two cards** (Threadripper PRO 3955WX, one memory node, 15 processors allowed, 25 GB/s PCIe, no GPU P2P; 2026-12-30)
+
+| 500-token replies, tokens/s | 1 conversation | 16 conversations |
+|---|---|---|
+| one RTX 3090, as published before (2.7.1, processor not used) | 103 to 108 | 151 to 154 |
+| one RTX 3090, now (2.7.3, split measured at the first start) | 119 to 121 | 187 to 190 |
+| **two RTX 3090** (`--cards 2`) | **357 to 360** | **671 to 691** |
+
+<sub>Two or three runs each. The speed of two cards is the engine's own, from QEngine 2.7.3; this fork only makes it a switch. Every split that was tried, and the raw numbers: [measurements](docs/measurements.md).</sub>
 
 ## What this fork adds
 
@@ -89,7 +99,7 @@ Prices on Vast change all the time and differ from host to host, so look at the 
 
 | | |
 |---|---|
-| Card | RTX 3090 24 GB. Other 24 GB cards may work and are untested |
+| Card | One or two RTX 3090 24 GB. Other 24 GB cards may work and are untested |
 | System | Linux, NVIDIA driver and [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) 13.1 or later |
 | RAM | 96 GB or more recommended, 64 GB at least. The original also ran with 58 GiB available, about a third slower |
 | Processor | AVX2; 32 or more threads for the speeds above |
@@ -118,11 +128,15 @@ cd QENano-Turbo-3090
 **Every day**
 
 ```bash
+./qenano up --cards 2                    # on two RTX 3090, about three times as fast
 ./qenano up --mode batch                 # settings for many conversations at once
 ./qenano up --adapter my-finetune.zip    # with a LoRA finetune
 ./qenano up --vectors my-vectors/        # with steering vectors (.gguf), used only by requests that ask for them
 ./qenano status                          # also: stop, log, measure, calibrate
 ```
+
+<a id="two-cards"></a>**Two cards:** `./qenano up --cards 2`, or `--cards 0,2` for the ones you want (numbers as in `nvidia-smi`). Both hold most of the model, so the processor and the RAM matter much less: it used one processor instead of ten here. Without `--cards` only the first card is used.
+Three things need one card and are refused with the reason on two: LoRA finetunes, automatic steering (`avoid-french`) and `level`. Plain steering vectors work. Replies are not word for word those of one card, since the cards add up numbers in another order.
 
 ## The coding agent
 
@@ -197,7 +211,7 @@ With a vector loaded, a request turns it on from token 25, at the next end of a 
 
 ## What was removed, and the original
 
-This fork runs Mistral 5 Nano on one card and nothing else. The engines for other models, Windows, Docker images and converters are gone from here. For those, for two or more cards, or for support of the engine itself, go to the original: **[github.com/bpx03/QEngine](https://github.com/bpx03/QEngine)**. The full tree this fork started from is the tag `full-qengine-2.7.1-base`.
+This fork runs Mistral 5 Nano on one or two cards and nothing else. The engines for other models, Windows, Docker images and converters are gone from here. For those, for three or four cards, or for support of the engine itself, go to the original: **[github.com/bpx03/QEngine](https://github.com/bpx03/QEngine)**. The full tree this fork started from is the tag `full-qengine-2.7.1-base`.
 
 ## Credits and licence
 

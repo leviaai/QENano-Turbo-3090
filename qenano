@@ -1,6 +1,6 @@
 #!/bin/bash
 # qenano setup [--check]              build the engine, fetch and check the model (63 GB). --check: only look at this machine
-# qenano up [--mode batch] [--adapter DIR|ZIP] [--vectors DIR] [--env K=V]     start the server on 127.0.0.1:18081 with settings for this machine
+# qenano up [--cards 2] [--mode batch] [--adapter DIR|ZIP] [--vectors DIR] [--env K=V]     start the server on 127.0.0.1:18081 with settings for this machine
 #                                     the first start measures the processor, RAM and PCIe link (some seconds) and splits the work after it
 # qenano status | stop | log          the running server
 # qenano test                         one question and an answer
