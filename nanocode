@@ -11,7 +11,7 @@
 set -euo pipefail
 L=$(dirname "$(readlink -f "$0")"); PY=$L/.venv/bin/python; V=$L/run/agent; U=http://127.0.0.1:18081/v1/models
 served() { curl -sf -m 5 $U | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2> /dev/null; }
-ready() { [ -x "$PY" ] && [ -f "$L/run/env.sh" ] && [ -f "$L/build_mistral5_1/libqmistral5.so" ] || { echo "not set up on this machine yet: run  $L/nanocode setup" >&2; exit 1; }; }
+ready() { [ -x "$PY" ] && [ -f "$L/run/env.sh" ] && [ -f "$L/build_mistral5/libqmistral5.so" ] || { echo "not set up on this machine yet: run  $L/nanocode setup" >&2; exit 1; }; }
 agent_ready() { [ -x "$V/.venv/bin/vibe" ] && return; echo "installing the coding agent (once)"; mkdir -p "$V"; "$(command -v python3.12 || command -v python3)" -m venv "$V/.venv"; "$V/.venv/bin/pip" install -q --disable-pip-version-check -r "$L/agent/packages.txt"; }
 up() { local src="" s=1 a=()
   while [ $# -gt 0 ]; do case $1 in --strength) s=${2:?--strength needs a number}; shift;; *) src=$1;; esac; shift; done

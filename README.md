@@ -4,7 +4,7 @@
 
 **Made for rented GPUs.** This is mainly a cheap way to run Nano on a rented machine, such as one from [Vast.ai](https://vast.ai): a small card plus enough RAM for the rest of the model, instead of a big card that holds all of it. [What to rent](#what-to-rent).
 
-A fork of **[QEngine](https://github.com/bpx03/QEngine)** by Krzysztof Jagus, cut down to one model on one card, tuned for it, and extended with LoRA finetunes and steering you can turn while the model writes.
+A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof Jagus, cut down to one model on one card, tuned for it, and extended with LoRA finetunes and steering you can turn while the model writes.
 
 | 500-token replies, tokens/s | 1 conversation | 16 conversations |
 |---|---|---|

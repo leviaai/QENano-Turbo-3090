@@ -9,7 +9,8 @@ one() { # NAME KIND ...
     sh) timeout 300 bash "$@" > $l 2>&1;;
     cc) $CX -O2 -std=c++20 -w -ffp-contract=off -Isrc -I$M "$@" -lpthread -ldl -o $T/$n > $l 2>&1 && (mkdir -p $T/d_$n; a=; [ $n = mistral5_lora_unit ] && a=$T/d_$n; timeout 1200 $T/$n $a >> $l 2>&1);;
     nv) command -v nvcc > /dev/null || { echo "skip  $n (no nvcc)"; exit 0; }; nvcc -x c++ -O2 -std=c++20 -w -Isrc -I$M "$@" -lpthread -ldl -o $T/$n > $l 2>&1 && (cd $T && timeout 300 ./$n >> $l 2>&1);;
-  esac && echo "ok    $n" || { echo "FAIL  $n"; tail -4 $l | cut -c1-300; exit 1; }
+  esac; r=$?
+  case $r in 0) echo "ok    $n";; 77) echo "skip  $n ($(tail -1 $l | cut -c1-120))";; *) echo "FAIL  $n"; tail -4 $l | cut -c1-300; exit 1;; esac
 }
 export -f one
 L=(); add() { L+=("$*"); }
@@ -23,8 +24,8 @@ for f in tests/*_unit.cpp; do n=$(basename $f .cpp); case $n in
   mistral5_lane_step_unit) add $n cc $f $M/moe_lane_step.cpp $M/moe_lane.cpp;;
   mistral5_cpu_lane_unit) add $n cc $f $M/moe_lane.cpp;;
   *) add $n cc $f;; esac; done
-add mistral5_ng_arms_test py tests/mistral5_ng_arms_test.py; add mistral5_events_2 py tests/mistral5_events_test.py --cards 2
+for n in cards_at_start_test mistral5_need_test; do add $n py tests/$n.py; done; add mistral5_events_2 py tests/mistral5_events_test.py --cards 2
 # minutes each:  LONG=1 bash tests/run.sh
-[ "${LONG:-0}" = 1 ] && { add mistral5_events_3 py tests/mistral5_events_test.py; add mistral5_events_4 py tests/mistral5_events_test.py --cards 4; add mistral5_placer_mock cc -DM5_NG=1 tests/mistral5_placer_mock.cpp $M/moe_lane_step.cpp $M/moe_lane.cpp; }
+[ "${LONG:-0}" = 1 ] && { add mistral5_events_3 py tests/mistral5_events_test.py; add mistral5_events_4 py tests/mistral5_events_test.py --cards 4; add mistral5_placer_mock cc tests/mistral5_placer_mock.cpp $M/moe_lane_step.cpp $M/moe_lane.cpp; }
 printf '%s\n' "${L[@]}" | xargs -P "${JOBS:-$(( $(nproc) < 16 ? $(nproc) : 16 ))}" -I{} bash -c 'one {}'; r=$?
 [ $r = 0 ] && echo "all ${#L[@]} passed" || echo "some tests failed"; exit $r

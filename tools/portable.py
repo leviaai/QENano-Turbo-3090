@@ -182,7 +182,7 @@ def engine():
         with open(ENGINE) as f:
             e = json.load(f)
     except OSError:
-        return {"tree": ".", "build": "build_mistral5_1", "split": True, "sha": "not built"}
+        return {"tree": ".", "build": "build_mistral5", "split": True, "sha": "not built"}
     so = os.path.join(ROOT, e["tree"], e["build"], "libqmistral5.so")
     if os.path.isfile(so):
         with open(so, "rb") as f:

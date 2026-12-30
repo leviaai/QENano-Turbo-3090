@@ -11,7 +11,7 @@ L=$(dirname "$(readlink -f "$0")"); cd "$L"; PY=$L/.venv/bin/python; U=http://12
 MODEL_ID=mistralai/NemoChonk-Nano-95B-A7B-Preview; MODEL_REV=8b1fcd46eae2d962c3ccdab0d1dc929990ac2a07
 export PATH=$PATH:/usr/local/cuda/bin
 die() { echo "$*" >&2; exit 1; }
-ready() { [ -x "$PY" ] && [ -f run/env.sh ] && [ -f build_mistral5_1/libqmistral5.so ] || die "not set up yet: ./qenano setup"; source run/env.sh; mkdir -p logs results; }
+ready() { [ -x "$PY" ] && [ -f run/env.sh ] && [ -f build_mistral5/libqmistral5.so ] || die "not set up yet: ./qenano setup"; source run/env.sh; mkdir -p logs results; }
 free_gb() { df --output=avail -BG "$1" | tail -1 | tr -dc 0-9; }
 look() { # what this machine has; the exit status says whether a setup can work
   local bad=0 p; ok() { echo "  ok    $*"; }; no() { echo "  MISSING  $*"; bad=1; }; hm() { echo "  note  $*"; }
@@ -33,7 +33,7 @@ setup) M=${MODEL_DIR:-$L/models/Mistral-5-Nano}; [[ $M = /* ]] || M=$PWD/$M; ech
   mkdir -p logs results run "$M"; [ -x "$PY" ] || "$(command -v python3.12 || command -v python3)" -m venv .venv
   "$L/.venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt; D=
   if [ ! -f "$M/.checked" ]; then echo "model: 63 GB into $M, then its checksums (logs/download.txt)"; fetch & D=$!; trap 'kill $D 2> /dev/null || true' EXIT; fi
-  if [ ! -f build_mistral5_1/libqmistral5.so ]; then echo "engine: about 10 minutes (logs/build.txt)"; NG=1 ARCHS=${ARCHS:-86} bash src/models/mistral5/build.sh > logs/build.txt 2>&1 || { tail -8 logs/build.txt; die "the build failed"; }; fi
+  if [ ! -f build_mistral5/libqmistral5.so ]; then echo "engine: about 10 minutes (logs/build.txt)"; ARCHS=${ARCHS:-86} bash src/models/mistral5/build.sh > logs/build.txt 2>&1 || { tail -8 logs/build.txt; die "the build failed"; }; fi
   if [ -n "$D" ]; then echo "waiting for the model"; wait $D || die "the model is not complete: run this again, it goes on where it stopped"; trap - EXIT; fi
   printf 'export MODEL=%q\n' "$M" > run/env.sh; echo "ready: ./qenano up";;
 up) shift; ready; a=(); while [ $# -gt 0 ]; do case $1 in

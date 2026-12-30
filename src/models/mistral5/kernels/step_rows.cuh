@@ -1,4 +1,4 @@
-// Jobs that only a step with several rows has. Piece of kernels.cuh.
+// Jobs that only a step with several rows has. Piece of engine_cards.cuh.
 // The first launch of a step that takes its rows from a table in host memory (a ring of 8 by step tag): rows and step tag, and all dependency counters back to
 // zero, so that graphs for different numbers of rows can follow each other
 struct RowsIn {
@@ -33,7 +33,7 @@ template <int POOL = 4096> struct UnionJ {   // POOL: shared_pool
     static constexpr int RU = MAXR;
     DI void run(int, int, u64*) const {
         constexpr int N = (TOPK * MAXR + 15) / 16 * 16;
-        struct Sm { uint4 key[N / 4], srt[N / 4]; int at[N + 1], hs, od[KEEP ? 2 * KEEPS : 1]; unsigned ln[16]; };   // at: the place where entry u starts
+        struct Sm { uint4 key[N / 4], srt[N / 4]; int at[N + 1], hs, od[KEEP ? 2 * KEEPS : 1]; unsigned ln[XTAB ? 16 : 1]; };   // ln: the processor's experts (one card only: two cards have no room for it in the pool). at: the place where entry u starts
         static_assert(sizeof(Sm) <= POOL);
         Sm& sm = *(Sm*)shared_pool<POOL>();
         uint4 *key_ = sm.key, *srt_ = sm.srt;
