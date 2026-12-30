@@ -194,7 +194,7 @@ With a vector loaded, a request turns it on from token 25, at the next end of a 
 
 ## More
 
-- [Model page](docs/models/mistral-5-nano.md), [API](docs/api.md), [clients such as Claude Code](docs/clients.md), [advanced settings](docs/advanced.md)
+- [Model page](docs/models/mistral-5-nano.md), [API](docs/api.md), [clients such as Claude Code](docs/clients.md), [advanced settings](docs/advanced.md), [a trial of DeepSeek V4.1 Flash on two cards](docs/deepseek-trial.md)
 - `bash tests/run.sh`: the tests that need neither a card nor the model
 - Seven SAEs with a catalogue of every feature: Hugging Face `Levia-AI/mistral-5-nano-saes`. Steers, toolkit, experiments and raw results: [nano-steerlab](https://github.com/leviaai/nano-steerlab)
 
