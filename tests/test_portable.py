@@ -40,6 +40,7 @@ HOSTS = {
     "small-avx2": host("AMD Ryzen 7 3700X 8-Core Processor", A2, [8], mem=64),
     "shared-epyc": host("AMD EPYC 7642 48-Core Processor", A2, [12] * 8, sockets=2, quota=46.08, mem=2000, limit=241, gpu_node=3),
     "desktop-avx512": host("AMD Ryzen 9 9950X 16-Core Processor", A5, [16], mem=128),
+    "desktop-avx2": host("AMD Ryzen 9 5950X 16-Core Processor", A2, [16], mem=128),
     "quota-limited": host("Intel(R) Xeon(R) Gold 6338", A5, [32, 32], sockets=2, quota=8, mem=512, limit=96, gpu_node=1),
     "no-numa-control": host("AMD EPYC 7742 64-Core Processor", A2, [64, 64], sockets=2, mem=1000, limit=128, pin=False, hide=("/node/", "numa_node", "topology")),
 }
@@ -155,6 +156,65 @@ def test_split_engine():
             assert w is None or int(w) <= h["alloc"]["effective_cpus"] // 2
 
 
+def meas(link_alone, *runs, uses=4):
+    return {"form": "AVX2", "expert_mb": 3.342, "uses": uses, "link_error": "", "link_alone": link_alone, "runs": [{"workers": w, "lane_alone": a, "lane": b, "link": l} for w, a, b, l in runs], "flagged": 0}
+
+
+def test_the_split_of_the_epyc_is_not_given_to_desktops():
+    E = {**ENG, "split": True}
+    for n in ("desktop-avx2", "desktop-avx512"):                                          # 32 threads each, one memory node, two memory channels
+        hw = see(n); s, why = P.safe(hw, E)
+        assert hw["alloc"]["effective_cpus"] == 32 and (s["helpers"], s["share"]) != ("16", "11") and "EPYC 7642;" not in why[0]
+    assert P.safe(see("desktop-avx2"), E)[0]["helpers"] == "off"                          # nothing measured: the link alone, which cannot be a bad choice by much
+    assert P.safe(see("shared-epyc"), E)[0]["share"] == "11"
+
+
+def test_split_follows_the_measurement():
+    assert P.split(meas(7500, (16, 20000, 16500, 7400)))[:2] == ("16", "11")              # memory to spare: the EPYC's split comes out by itself
+    assert P.split(meas(7500, (8, 9000, 5000, 5500), (16, 11000, 5100, 5500)))[:2] == ("8", "8")      # the RAM is the limit: more threads do nothing, the fewer are taken
+    assert P.split(meas(7500, (8, 9000, 2500, 5200)))[:2] == ("off", "16")                # what the helpers do is taken from the link
+    assert P.split(meas(1200, (8, 9000, 8500, 1150)))[:2] == ("8", "14")                  # a slow slot: nearly all of it for the processor, but never all
+    assert P.split(meas(1200, (8, 90000, 85000, 1150)))[1] == "15"
+    assert P.split(meas(0, (8, 9000, 0, 0)))[0] == "off" and P.split(meas(7500))[0] == "off"
+    hw = see("desktop-avx2"); E = {**ENG, "split": True}; s, why = P.safe(hw, E, meas(7500, (8, 9000, 5000, 5500)))
+    assert P.resolve(s, hw, E)[1] == {"M5_LANE_STEP": "1", "M5_LANE_WORKERS": "8", "M5_LANE_SHARE": "8", "M5_SWAP_VALUE": "1"} and "GB/s" in why[0]
+    hw = see("shared-epyc"); assert P.safe(hw, E, meas(7500, (16, 20000, 16500, 7400)))[0] == P.safe(hw, E)[0]
+
+
+def test_first_start_measures_once(monkeypatch, tmp_path):
+    hw, E, ran = see("desktop-avx2"), {**ENG, "split": True}, []
+    monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "probe_program", lambda e: ("probe", ""))
+    class R: returncode, stderr, stdout = 0, "", json.dumps(meas(7500, (8, 9000, 5000, 5500)))
+    monkeypatch.setattr(P.subprocess, "run", lambda c, **k: (ran.append(c), R)[1])
+    assert P.wants_probe(hw, E, "interactive") and not P.wants_probe(hw, ENG, "interactive") and not P.wants_probe(see("quota-limited"), {**E, "split": False}, "batch")
+    P.probe(hw, E)
+    assert [c[2] for c in ran] == ["4", "16"] and max(map(int, ran[0][1].split(","))) == 16
+    assert not P.wants_probe(hw, E, "interactive") and not P.wants_probe(hw, E, "batch")
+    s, src, _ = P.choose(hw, E, "interactive"); assert (s["helpers"], s["share"]) == ("8", "8") and src.startswith("measured")
+    k = P.key(hw, E)[0]; c = P.load(f"{tmp_path}/{k}.json"); c["interactive"] = {"settings": {**s, "share": "5"}, "accepted": True, "reason": "r", "date": "d"}; P.store(f"{tmp_path}/{k}.json", c)
+    assert P.choose(hw, E, "interactive")[0]["share"] == "5" and P.choose(hw, E, "batch")[0]["share"] == "8"      # a calibration wins over the measurement
+    P.store(f"{tmp_path}/override.json", {"batch": {"helpers": "4"}}); assert P.choose(hw, E, "batch")[1] == "manual override"
+
+
+def test_a_disturbed_measurement_is_repeated(monkeypatch, tmp_path):
+    hw, E, ran = see("desktop-avx2"), {**ENG, "split": True}, []
+    monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "probe_program", lambda e: ("probe", ""))
+    link = iter([7600, 6000, 7500])                                                        # the second one had a neighbour
+    def run(c, **k):
+        ran.append(c[2]); x = next(link)
+        class R: returncode, stderr, stdout = 0, "", json.dumps(meas(x, (8, 9000, 6000, x - 500)))
+        return R
+    monkeypatch.setattr(P.subprocess, "run", run)
+    o = P.probe(hw, E); assert ran == ["4", "16", "16"] and o["batch"]["link_alone"] == 7500
+
+
+def test_a_failed_measurement_does_not_stop_the_start(monkeypatch, tmp_path):
+    hw, E = see("desktop-avx2"), {**ENG, "split": True}
+    monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "probe_program", lambda e: (None, "no g++"))
+    assert P.wants_probe(hw, E, "interactive") and "no g++" in P.probe(hw, E)["error"]
+    assert not P.wants_probe(hw, E, "interactive") and P.choose(hw, E, "interactive")[0]["helpers"] == "off"      # not tried again at every start
+
+
 def test_bad_settings_are_refused():
     for s in ({"cpus": "0-47"}, {"helpers": "many"}, {"x": "1"}, {"share": "17"}, {"share": "0"}, {"swap": "best"}):
         with pytest.raises(SystemExit):
@@ -170,7 +230,7 @@ def test_failed_start_ends_in_a_working_server(monkeypatch, capsys):
 
 def test_warm_up_is_not_measured(monkeypatch, tmp_path):
     hw, seen = see("shared-epyc"), []
-    monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "up", lambda *a: 0)
+    monkeypatch.setattr(P, "STORE", str(tmp_path)); monkeypatch.setattr(P, "up", lambda *a: 0); monkeypatch.setattr(P, "wants_probe", lambda *a: False)
     monkeypatch.setattr(P, "start", lambda s, *a: (seen.append(0), (True, ""))[1])
     def measure(label, level, tokens=300):
         seen[-1] += 1

@@ -1,10 +1,12 @@
 #!/bin/bash
 # qenano setup [--check]              build the engine, fetch and check the model (63 GB). --check: only look at this machine
 # qenano up [--mode batch] [--adapter DIR|ZIP] [--vectors DIR] [--env K=V]     start the server on 127.0.0.1:18081 with settings for this machine
+#                                     the first start measures the processor, RAM and PCIe link (some seconds) and splits the work after it
 # qenano status | stop | log          the running server
 # qenano test                         one question and an answer
 # qenano speed                        tokens/s: 1 and 16 conversations, 500 tokens each, after a warm-up
-# qenano calibrate [--mode batch]     measure other settings on this machine and keep the winner (about 15 minutes)
+# qenano measure                      measure them again (stops the server)
+# qenano calibrate [--mode batch]     try other settings with the model itself and keep the winner (about 15 minutes; rarely needed)
 # MODEL_DIR=/path qenano setup        where the model lies or goes (default: models/Mistral-5-Nano here)
 set -euo pipefail
 L=$(dirname "$(readlink -f "$0")"); cd "$L"; PY=$L/.venv/bin/python; U=http://127.0.0.1:18081
@@ -43,10 +45,11 @@ up) shift; ready; a=(); while [ $# -gt 0 ]; do case $1 in
   exec "$PY" tools/portable.py up ${a[@]+"${a[@]}"};;
 status|stop) ready; exec "$PY" tools/nanoctl.py "$1";;
 log) ready; exec tail -n 40 -f "$(ls -t logs/server-*.log | head -1)";;
+measure) ready; exec "$PY" tools/portable.py measure;;
 calibrate) shift; ready; exec "$PY" tools/portable.py calibrate "$@";;
 test) ready; curl -sf -m 120 $U/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"In one sentence: why is the sky blue?"}],"reasoning_effort":"low","max_tokens":400}' | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["choices"][0]["message"]["content"].strip())' || die "no answer: ./qenano status, ./qenano log";;
 speed) ready; "$PY" bench/scale.py 18081 warmup 1 500 1 > /dev/null; "$PY" bench/scale.py 18081 speed 1,16 500 1 | "$PY" -c 'import json,sys
 for l in sys.stdin:
     r=json.loads(l); print("%2d at once: %.0f tokens/s" % (r["agents"],r["e2e_tps"]) if "e2e_tps" in r else r)';;
-*) sed -n '2,9s/^# //p' "$0";;
+*) sed -n '2,11s/^# //p' "$0";;
 esac

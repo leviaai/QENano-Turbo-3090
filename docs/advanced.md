@@ -286,7 +286,7 @@ archive stays below what your machine can spare with your other programs running
 
 ### Mistral 5 Nano
 
-As of 2.7.3. `./qenano up` chooses `M5_LANE_STEP`, `M5_LANE_WORKERS`, `M5_LANE_SHARE` and `M5_SWAP_VALUE` for your machine.
+As of 2.7.3. `./qenano up` chooses `M5_LANE_STEP`, `M5_LANE_WORKERS`, `M5_LANE_SHARE` and `M5_SWAP_VALUE` for your machine ([how](#how-the-launcher-chooses)).
 
 | setting | default | what it does |
 |---|---|---|
@@ -332,6 +332,18 @@ no peer access (P2P), all exchanges go through pinned host memory, which is slow
 `QE_P2P=0`, `QE_COMM` and `QE_DECODE_COMM` work as on the 27B, except that `QE_DECODE_COMM=auto` follows the link probe and
 times no decode steps, and `QE_COMM=p2p` copies with the copy engines, as `ce` does. A context that does not fit the free VRAM (or, with `M5_KV=ram`, the host RAM) is
 lowered at start with a `WARNING context reduced` line.
+
+### How the launcher chooses
+
+`./qenano up` takes the first of these that exists: what you set by hand (`tools/portable.py override`), the winner of `./qenano calibrate`, the measurement of this machine, safe settings.
+
+**The measurement** (`tools/lane_probe.cpp`) runs once, at the first start on a machine, and again after a change of its processors, memory, card or engine. It computes made-up experts in RAM with the
+engine's own code, for several numbers of threads, while the card copies experts over the PCIe link, for both use the same RAM: a desktop with two memory channels can lose a good part of one to the
+other, a server with eight does not. The processor then gets the share of the missing experts that is its share of what both do together (`M5_LANE_SHARE`), with the fewest threads that do as well as
+more (`M5_LANE_WORKERS`). If both together are not 10 % faster than the link alone, the processor computes none while a reply is written (`M5_LANE_STEP=0`).
+
+`./qenano measure` measures again, for example when something else was running the first time. `./qenano up --no-measure` starts without. If the measurement is not possible (no `g++`, for example), the
+start goes on with safe settings. `.venv/bin/python tools/portable.py plan` shows what was found and why.
 
 ## Activation steering
 

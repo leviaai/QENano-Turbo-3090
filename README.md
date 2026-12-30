@@ -12,15 +12,15 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof J
 | **QENano Turbo 3090** | **131** | **241** |
 | | **2.1x** | **3.2x** |
 
-<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: a desktop with one memory node has not been measured, and there the original may be closer. A fresh install of this repository on a second machine (2 x EPYC 7642, shared with other users, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
+<sub>Same machine, same session: RTX 3090 (270 W), 2 x EPYC 7742, 2 memory nodes, PCIe 4.0 x16, 2026-12-27. Your processor, RAM and PCIe link matter as much as the card: a machine with one memory node (Threadripper PRO 3955WX, 15 processors allowed, 2026-12-30) gave 121 and 189 with the split that the first start measured there, 8 of 16, and 103 to 112 and 151 to 154 without helpers. A desktop with two memory channels has not been measured. A fresh install of this repository on a second machine (2 x EPYC 7642, shared with other users, 2026-12-29) gave 128 to 142 and 250 to 265 in three runs.</sub>
 
 ## What this fork adds
 
 **Speed on one 24 GB card**
-- **The processor and the card share the missing experts.** The model does not fit into 24 GB, so most experts lie in RAM. For those that are not on the card, the processor computes 11 of 16 parts itself and the PCIe link carries the rest at the same time (`M5_LANE_SHARE`).
+- **The processor and the card share the missing experts.** The model does not fit into 24 GB, so most experts lie in RAM. For those that are not on the card, the processor computes a part itself and the PCIe link carries the rest at the same time (`M5_LANE_SHARE`; 11 of 16 on our EPYC, on other machines what the first start measures).
 - **Smarter choice of what stays on the card:** by how often an expert was used lately, not only by when (`M5_SWAP_VALUE`).
 - **Experts spread over the memory nodes** next to the card, for servers with several (`M5_HOME_ANY`, `M5_HOME_NODES`).
-- **A launcher that reads your machine** (threads, quotas, memory nodes, PCIe) and picks these settings; `./qenano calibrate` measures alternatives.
+- **A launcher that measures your machine.** The first start times the processor, the RAM and the PCIe link together, a few seconds with the engine's own code, and splits the missing experts after that ([how](docs/advanced.md#how-the-launcher-chooses)). `./qenano calibrate` tries alternatives with the model itself.
 - **The answers do not change:** in the tests on 2.7.1 the scores behind every token (logits) were bit-identical to the original's.
 
 **LoRA finetunes**
@@ -121,7 +121,7 @@ cd QENano-Turbo-3090
 ./qenano up --mode batch                 # settings for many conversations at once
 ./qenano up --adapter my-finetune.zip    # with a LoRA finetune
 ./qenano up --vectors my-vectors/        # with steering vectors (.gguf), used only by requests that ask for them
-./qenano status                          # also: stop, log, calibrate
+./qenano status                          # also: stop, log, measure, calibrate
 ```
 
 ## The coding agent
@@ -186,7 +186,7 @@ With a vector loaded, a request turns it on from token 25, at the next end of a 
 | `the build failed` | `logs/build.txt`; most often the CUDA toolkit is older than 13.1 |
 | the download stops | run `./qenano setup` again; details in `logs/download.txt` |
 | the start fails | `./qenano log`. The launcher has already tried simpler settings by itself. Is another program using the card (`nvidia-smi`)? |
-| slower than expected | the first reply after a start is always slower. Then `./qenano calibrate` |
+| slower than expected | the first reply after a start is always slower. If other programs were busy during the first start: `./qenano measure`. Then `./qenano calibrate` |
 | `404` for a model name | use `qenano`, or the name that `./qenano status` shows with a finetune |
 
 ## More

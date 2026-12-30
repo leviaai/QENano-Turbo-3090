@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Portable launcher for Mistral 5 Nano on one RTX 3090: looks at what this rental really gives, starts with safe settings, and keeps what a short calibration measures.
+"""Portable launcher for Mistral 5 Nano on one RTX 3090: looks at what this rental really gives, measures its processor, RAM and PCIe link once (a few seconds), and keeps what a calibration finds.
 
   portable.py plan      [--mode interactive|batch] [--host-file F]   dry run: allocation, settings, reasons. Loads nothing.
-  portable.py up        [--mode ...] [--adapter DIR]                 start with override > calibrated > safe settings; falls back if the start fails
+  portable.py up        [--mode ...] [--adapter DIR]                 start with override > calibrated > measured > safe settings; falls back if the start fails.
+                                                                     The first start on a machine measures it (tools/lane_probe.cpp); --no-measure leaves that out
+  portable.py measure                                                stop the server and measure the machine again
   portable.py calibrate [--mode ...]                                 stop the server, measure the candidates, save the winner, start it
   portable.py override  --set helpers=8 --set cpus=gpu-socket | --clear
 
@@ -13,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE = os.environ.get("NANO_PORTABLE_DIR", os.path.join(ROOT, "run", "portable"))
 ENGINE = os.path.join(ROOT, "profiles", "engine.json")          # {"tree", "build"}: the one engine that is served
 GIB = 2 ** 30
+MIN_GAIN = 1.1                                                   # processor and link together against the link alone: with less the helpers only cost threads
 PINNED_GIB = 46.4                                                # all experts in host RAM (measured, engine log)
 SAFE = {"helpers": "off", "cpus": "auto", "spread": "no", "share": "16", "swap": "lru"}
 KEYS = {"helpers": "off | auto | a number of threads", "cpus": "auto | all | gpu-socket | gpu-socket-physical", "spread": "no | gpu-socket",
@@ -199,8 +202,29 @@ def key(hw, eng, model="8b1fcd46|int8|ctx262144"):
     return hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()[:16], what
 
 
-def safe(hw, eng=None):
-    """settings before anything was measured here, and why"""
+def workers_to_try(hw):
+    """numbers of helper threads that the probe measures: never more than half of what may be used, the rest drives the card and writes the replies"""
+    most = min(24, hw["alloc"]["effective_cpus"] // 2)
+    return sorted({w for w in (4, 8, 12, 16, 24) if w <= most} | ({most} if most >= 4 else set()))
+
+
+def split(m):
+    """what a measurement (tools/lane_probe.cpp: experts a second) says: -> helpers, share, reason. Pure, so that the tests can drive it.
+    The processor and the link work on the missing experts at the same time, so both are done together if each gets its part of the sum of what they do WHILE THE OTHER ONE WORKS: they share the RAM."""
+    rs = [r for r in m["runs"] if r["lane"] > 0 and r["link"] > 0]
+    if not rs or not m["link_alone"] > 0:
+        return "off", "16", "helpers off: the measurement gave no speed of the processor or of the link"
+    most = max(r["lane"] + r["link"] for r in rs)
+    b = min((r for r in rs if r["lane"] + r["link"] >= .95 * most), key=lambda r: r["workers"])       # the fewest threads that do as well
+    gb = m["expert_mb"] / 1e3
+    said = f"measured: {b['workers']} helpers compute {b['lane'] * gb:.0f} GB/s of experts while the link carries {b['link'] * gb:.0f} GB/s ({m['link_alone'] * gb:.0f} alone)"
+    if b["lane"] + b["link"] < MIN_GAIN * m["link_alone"]:
+        return "off", "16", f"helpers off: {said}: together hardly more than the link alone"
+    return str(b["workers"]), str(max(1, min(15, round(16 * b["lane"] / (b["lane"] + b["link"]))))), said
+
+
+def safe(hw, eng=None, m=None):
+    """settings before a calibration, and why. m: what the probe measured here, {mode: measurement}[mode]; None: nothing"""
     s, why = dict(SAFE), []
     c, a, n = hw["cpu"], hw["alloc"], hw["numa"]
     limited = a["quota_cpus"] and a["quota_cpus"] < .9 * a["allowed_logical"]
@@ -222,10 +246,14 @@ def safe(hw, eng=None):
     if (eng or {}).get("split"):
         s["swap"] = "value"
         why.append("exchange of experts by value: fewer transfers on every recorded trace, and it costs the CPU next to nothing")
-        if c["avx2"] and a["effective_cpus"] >= 32:
+        server = c["avx2"] and a["effective_cpus"] >= 32 and n["near_nodes"] > 1      # several memory nodes on the GPU's socket: the EPYC that our numbers are from, and its like
+        if m:
+            s["helpers"], s["share"], why[0] = split(m)
+        elif server:
             s["helpers"], s["share"] = "16", "11"
-            why[0] = "16 helpers compute 11 of 16 missing experts, the link carries the rest: the measured winner on our EPYC 7642; 32 or more usable CPUs leave room for it"
-            if a["can_pin"] and n["near_nodes"] > 1:
+            why[0] = "16 helpers compute 11 of 16 missing experts, the link carries the rest: the measured winner on our EPYC 7642, which has several memory nodes a socket as this machine has (not measured here)"
+        if server and s["helpers"] != "off":
+            if a["can_pin"]:
                 s["spread"] = "gpu-socket"
                 why.append(f"experts spread over the {n['near_nodes']} memory nodes of the GPU's socket, for the helpers' memory bandwidth")
                 return s, why
@@ -327,11 +355,87 @@ def choose(hw, eng, mode):
     o = load(f"{STORE}/override.json")
     if o and o.get(mode):
         return {**first, **check(o[mode])}, "manual override", ["set by hand; `override --clear` removes it"]
-    c = load(f"{STORE}/{k}.json")
-    if c and c.get(mode, {}).get("accepted"):
+    c = load(f"{STORE}/{k}.json") or {}
+    if c.get(mode, {}).get("accepted"):
         return c[mode]["settings"], "calibrated on this allocation " + c[mode]["date"], [c[mode]["reason"]]
+    if measured(c, mode):
+        s, why = safe(hw, eng, measured(c, mode))
+        return s, "measured on this allocation " + c["probe"]["date"], why
     others = [f for f in os.listdir(STORE) if re.fullmatch(r"[0-9a-f]{16}\.json", f)] if os.path.isdir(STORE) else []
     return first, "safe defaults (not calibrated here)", why + (["a saved calibration exists for another allocation, engine or model: not used"] if others else [])
+
+
+# ---- the measurement of the first start
+
+def measured(c, mode):
+    m = ((c or {}).get("probe") or {}).get(mode)
+    return m if m and "runs" in m else None
+
+
+def wants_probe(hw, eng, mode):
+    """nothing better is known, and the engine can split the missing experts"""
+    if not (eng.get("split") and hw["gpu"] and hw["cpu"]["avx2"] and workers_to_try(hw)):
+        return False
+    if (load(f"{STORE}/override.json") or {}).get(mode):
+        return False
+    c = load(f"{STORE}/{key(hw, eng)[0]}.json") or {}
+    return "probe" not in c and not c.get(mode, {}).get("accepted")
+
+
+def probe_program(eng):
+    """builds tools/lane_probe.cpp with the engine's own files (3 s), again when one of them has changed. -> path, or None and why"""
+    src = os.path.join(ROOT, eng["tree"], "src/models/mistral5")
+    files = [os.path.join(ROOT, "tools/lane_probe.cpp"), os.path.join(src, "moe_lane.cpp"), os.path.join(src, "moe_lane_step.cpp")]
+    h = hashlib.sha256()
+    for f in files + [os.path.join(src, x) for x in ("moe_lane.h", "moe_lane_step.h")]:
+        try:
+            with open(f, "rb") as g:
+                h.update(g.read())
+        except OSError as e:
+            return None, str(e)
+    exe = os.path.join(STORE, "lane_probe-" + h.hexdigest()[:12])
+    if not os.path.isfile(exe):
+        os.makedirs(STORE, exist_ok=True)
+        try:
+            p = subprocess.run([os.environ.get("CXX", "g++"), "-O2", "-std=c++20", "-ffp-contract=off", "-I" + src, *files, "-lpthread", "-ldl", "-o", exe + ".tmp"], capture_output=True, text=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return None, str(e)
+        if p.returncode:
+            return None, p.stderr.strip()[-300:]
+        os.replace(exe + ".tmp", exe)
+    return exe, ""
+
+
+def probe(hw, eng):
+    """measures this machine with nothing of ours on it and saves the result, also a failure: a start does not try again. The server has to be stopped"""
+    exe, err = probe_program(eng)
+    out = {"date": time.strftime("%Y-%m-%d %H:%M", time.gmtime())}
+    mask = resolve({**safe(hw)[0], "helpers": "off"}, hw, eng)[0]                          # the CPUs that the server will get
+    todo = [("interactive", 4), ("batch", 16)]                                              # missing experts of a layer at once, about
+    while todo and not err:
+        mode, uses = todo.pop(0)
+        try:
+            p = subprocess.run([exe, ",".join(map(str, workers_to_try(hw))), str(uses)], capture_output=True, text=True, timeout=90, env={**os.environ, "CUDA_VISIBLE_DEVICES": "0", "CUDA_DEVICE_ORDER": "PCI_BUS_ID"},
+                               preexec_fn=(lambda: os.sched_setaffinity(0, mask)) if mask else None)
+            r = json.loads(p.stdout)
+            err = r.get("error") or r.get("link_error") or ""
+            again = mode in out
+            if not again or r["link_alone"] > out[mode]["link_alone"]:
+                out[mode] = r
+            if not (todo or again or err):                   # the link is the same for both: a clearly slower one had other work beside it (shared hosts), so it is measured once more
+                low, high = sorted(("interactive", "batch"), key=lambda x: out[x]["link_alone"])
+                if out[low]["link_alone"] < .9 * out[high]["link_alone"]:
+                    todo.append((low, {"interactive": 4, "batch": 16}[low]))
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            err = f"{type(e).__name__}: {e}"
+    if err:
+        out = {"date": out["date"], "error": err}
+        print(f"measuring this machine failed ({err}): going on with safe settings", file=sys.stderr)
+    k, what = key(hw, eng)
+    c = load(f"{STORE}/{k}.json") or {"key": what}
+    c["probe"] = out
+    store(f"{STORE}/{k}.json", c)
+    return out
 
 
 # ---- running it
@@ -399,7 +503,10 @@ def decide(runs, first):
 
 
 def calibrate(hw, eng, mode):
-    first, _ = safe(hw, eng)
+    if wants_probe(hw, eng, mode):
+        nanoctl("stop")
+        probe(hw, eng)
+    first, _ = safe(hw, eng, measured(load(f"{STORE}/{key(hw, eng)[0]}.json"), mode))
     cand, level = candidates(hw, first, eng), 1 if mode == "interactive" else 16
     g = hw["gpu"]
     if not g:
@@ -446,18 +553,19 @@ def show(hw, eng, mode):
     mask, env = resolve(s, hw, eng)
     pub = {k: v for k, v in hw.items() if not k.startswith("_")}
     print(json.dumps({"detected": pub, "engine": eng, "profile_key": key(hw, eng)[0], "mode": mode, "settings": s, "source": src, "reasons": why,
-                      "at_start": {"cpus": ranges(mask) if mask else "all allowed", "environment": env}, "calibration_would_try": candidates(hw, safe(hw, eng)[0], eng), "warnings": warnings(hw)}, indent=1))
+                      "at_start": {"cpus": ranges(mask) if mask else "all allowed", "environment": env}, "measures_first": wants_probe(hw, eng, mode), "calibration_would_try": candidates(hw, safe(hw, eng, measured(load(f"{STORE}/{key(hw, eng)[0]}.json"), mode))[0], eng), "warnings": warnings(hw)}, indent=1))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["plan", "up", "calibrate", "override"])
+    ap.add_argument("cmd", choices=["plan", "up", "measure", "calibrate", "override"])
     ap.add_argument("--mode", choices=["interactive", "batch"], default="interactive")
     ap.add_argument("--adapter")
     ap.add_argument("--env", action="append", default=[], metavar="K=V", help="up: a switch of the engine or the server")
     ap.add_argument("--host-file", help="plan only: a described machine instead of this one")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help=str(KEYS))
     ap.add_argument("--clear", action="store_true")
+    ap.add_argument("--no-measure", action="store_true", help="up: do not measure the machine at its first start")
     a = ap.parse_args()
     if a.cmd == "override":
         o = load(f"{STORE}/override.json") or {}
@@ -473,7 +581,17 @@ def main():
         print("warning:", w, file=sys.stderr)
     if not hw["gpu"]:
         return 1
-    return calibrate(hw, eng, a.mode) if a.cmd == "calibrate" else up(choose(hw, eng, a.mode)[0], hw, eng, a.mode, a.adapter, a.env)
+    if a.cmd == "calibrate":
+        return calibrate(hw, eng, a.mode)
+    if a.cmd == "measure" or (not a.no_measure and wants_probe(hw, eng, a.mode)):
+        print("measuring this machine: processor, RAM and PCIe link (once, some seconds)", flush=True)
+        nanoctl("stop")                                      # our own server would be measured, too, and it is started again anyway
+        o = probe(hw, eng)
+        if a.cmd == "measure":
+            for x in ("interactive", "batch"):
+                print(f"{x}: {split(o[x])}" if x in o else f"{x}: not measured")
+            return "error" in o
+    return up(choose(hw, eng, a.mode)[0], hw, eng, a.mode, a.adapter, a.env)
 
 
 if __name__ == "__main__":
