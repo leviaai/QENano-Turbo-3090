@@ -31,7 +31,7 @@ from core.scheduler import AHEAD_NEAR, Admission, Ids, QaSplit, ReadRate, id_arr
 from core.turns import WS, canon_turn, same_reply, turn_key
 from engine import Engine, EngineRefused, ImagesDue, ImagesFailed, SequenceFault, StartRefused
 import engine_stats
-from features import loop_guard, tool_choice
+from features import loop_guard, rewind, tool_choice
 from features.grammar import Grammars
 from features import logit_bias
 from features.steering import DEFAULT as STEER_DEFAULT
@@ -1498,14 +1498,23 @@ class Generator:
                 return
         job.fail(SequenceFault("server is shutting down"))
 
+    steer_ends = frozenset()  # tokens that end a sentence (app.py, a server with steering vectors)
+
     def run(self, ids, p, on_text, cancelled, affinity=0):
         """Blocking generation; calls on_text(str) for new text. Returns stats dict."""
+        if rewind.wanted(p):
+            return rewind.run(self, self.run_once, ids, p, on_text, cancelled, affinity)
+        return self.run_once(ids, p, on_text, cancelled, affinity)
+
+    def run_once(self, ids, p, on_text, cancelled, affinity=0, watch=None):
+        """One start of the engine. watch: features/rewind.py"""
         if self.stopping:
             raise SequenceFault("server is shutting down")
         if len(ids) + self.args.mtp_k + 2 > max(self.engine.slots):
             raise ValueError(f"prompt has {len(ids)} tokens; the largest context slot holds "
                              f"{max(self.engine.slots)}")
         job = Job(self, ids, p, on_text, cancelled, affinity)
+        job.watch = watch
         img = getattr(ids, "img", (0, 0))
         self.metrics.queued(job, getattr(ids, "label", "") or "chat", img[0], img[1])
         with self.cv:

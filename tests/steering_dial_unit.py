@@ -1,7 +1,7 @@
 """The steering dial of a request (server/features/steering.py: split_dial, floor_of), without an engine: python3 tests/steering_dial_unit.py"""
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server"))
-from features.steering import LIMIT, check, floor_of, gate_of, with_default, resolve_steering, split_dial  # noqa: E402
+from features.steering import LIMIT, PUSH, check, floor_of, gate_of, with_default, resolve_steering, split_dial  # noqa: E402
 
 INFO = {"default": None, "vectors": [{"name": "v", "mode": "add", "layers": [29, 29], "file_layers": [29, 29], "file": ""}]}
 
@@ -48,7 +48,13 @@ def main():
         assert d["avoid"] and d["level"] == 0 and floor_of(info, (0, 1, -1, -1, -1), d)[:2] == [-10.0, -10.0]
         for c, w, want in (({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0], "gate": 3}, "g", 3), ({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0]}, "g", 4), ({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0], "gate": 3}, {"vector": "g", "above": 2}, 16)):
             json.dump(c, open(t + "/g.floor.json", "w"))
-            assert gate_of(info, split_dial({"steering": {"vector": "v", "when": w}})[1]) == (1, want, [1, 0, 0])
+            d = split_dial({"steering": {"vector": "v", "when": w}})[1]
+            assert gate_of(info, d) == (1, want, [1, 0, 0]) and "begin" not in d
+        json.dump({"zero": 0, "one": 8, "k": 1, "mix": [1, 0, 0], "gate": 3, "gate_first": -2}, open(t + "/g.floor.json", "w"))
+        for w, first in (("g", {"above": -2.0, "push": 0}), ({"vector": "g", "above": 2}, None)):  # the first token has a threshold of its own, unless the request names one
+            d = split_dial({"steering": {"vector": "v", "when": w}})[1]
+            gate_of(info, d)
+            assert d.get("begin") == first
         try:
             gate_of(info, {"when": ("nobody", None)})
             raise AssertionError("an unknown detector: refused")
@@ -61,6 +67,11 @@ def main():
             raise AssertionError("a wrong limit: refused")
         except ValueError:
             pass
+    r = lambda x: split_dial({"steering": {"vector": "v", "when": "g", "rewind": x}})[1].get("rewind")
+    assert r(False) is None and r(True) == {"push": PUSH, "write": ""} and r({"write": "So,"}) == {"push": 0, "write": "So,"} and r({"push": 2, "write": "So,"})["push"] == 2
+    for x in ({"push": 0}, {"push": 65}, {"push": True}, {"write": 3}, {"write": "x" * 201}, {"words": "x"}, 1, "yes"):
+        assert bad({"vector": "v", "when": "g", "rewind": x}), x
+    assert bad({"vector": "v", "rewind": True})
     b = {"messages": []}
     assert with_default({}, b) is b and with_default({"runtime": {"vector": "v"}}, b)["steering"] == {"vector": "v"} and with_default({"runtime": "v"}, {"steering": False}) == {"steering": False}
     print("steering dial: ok")

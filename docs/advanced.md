@@ -477,6 +477,7 @@ The prompt and the thinking are read without steering; the engine turns the vect
 | `level` | a floor instead of a constant push: 0 is ordinary text, 1 the concept's natural level; a token that is there already gets nothing. Needs `NAME.floor.json` beside the vector (`steerlab/tools/calibrate.py` of [nano-steerlab](https://github.com/leviaai/nano-steerlab)); `scale` is then the most it may add (default 10). One card only |
 | `when` | **automatic steering**: off until a detector fires, checked at every token. The name of a detector vector, or `{"vector": NAME, "above": 0.5}` (0: ordinary text, 1: the concept; without `above` the threshold in its `NAME.floor.json`). The detector sits at the vector's block or an earlier one. One card only |
 | `limit` | with `when`: let go for the rest of the reply behind so many pushed tokens (default 6; 0: never). A model that was asked for the concept insists on it, and pushing on makes it correct itself in circles |
+| `rewind` | with `when`: an answer in whose first sentence the detector fires is begun again, before anything of it was sent. `{"write": "In English:\n\n"}`: with these words, and `"push"` pushed tokens behind them (default 0); `true`: with 3 pushed tokens and no words. See below |
 | `avoid` | `true`: a ceiling instead of a push: takes the concept out as far as it is above `level` (default 0). Gentle; for French it was too weak, use a negative `scale` with `when` |
 | `live` | multiply by the knob of `POST /v1/steering/live` `{"scale": 0.5}`, also in replies that are running |
 
@@ -487,6 +488,16 @@ The prompt and the thinking are read without steering; the engine turns the vect
 ```
 
 At every token the engine reads the detector at block 26. Below the threshold nothing at all is added, so the reply is the same text as without steering; above it, block 29 is pushed in the same step. `steerlab.py gate` of [nano-steerlab](https://github.com/leviaai/nano-steerlab) makes such a pair for a topic, a language or anything you have texts of.
+
+**Beginning the answer again**, for a rule without exceptions:
+
+```json
+"steering": {"vector": "fr_b29_what", "when": "fr_b26_when", "scale": -4, "rewind": {"write": "In English:\n\n", "push": 2}}
+```
+
+A gate alone often leaves the first word standing ("Un volcano enters eruption"). Here the server holds the first sentence of the answer back until the detector has read it; if it fired, the sentence is dropped and the answer begins again with the given words, at most twice. Of 24 answers to French questions 24 came in English, 20 in clean sentences (the gate alone: 20 and 7; no steering: 0 and 23). Choose the words with care: "In short," made the model talk about its own draft where a word count was asked for. Behind the first sentence the reply streams as always and the gate only pushes. `usage.steered.rewinds` counts the new beginnings. Requests with stop strings, structured output, logprobs or a forced tool call keep the plain gate. Do not use it where French may be asked for: a translation then goes wrong more often than with the gate alone.
+
+A detector's `NAME.floor.json` can hold `gate_first`, a threshold for the first token of the answer alone (`steerlab.py gate --first`).
 
 **A default for programs that cannot send the field** (coding agents, chat programs): `POST /v1/steering/default` with `{"steering": {...}}` counts at once for every later request without a `steering` of its own; `{"steering": false}` ends it. It is forgotten when the server stops; `nanocode steer` remembers it. `GET /v1/steering/state` says what is set and whether a reply is being pushed at this moment, `/v1/models` shows the setting under `steering`, and a reply's `usage.steered` counts its pushed tokens and says if it let go.
 

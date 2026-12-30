@@ -13,8 +13,10 @@ L=$(dirname "$(readlink -f "$0")"); PY=$L/.venv/bin/python; V=$L/run/agent; U=ht
 served() { curl -sf -m 5 $U | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2> /dev/null; }
 ready() { [ -x "$PY" ] && [ -f "$L/run/env.sh" ] && [ -f "$L/build_mistral5/libqmistral5.so" ] || { echo "not set up on this machine yet: run  $L/nanocode setup" >&2; exit 1; }; }
 LAB=$L/addons/nano-steerlab; export STEERLAB_ENGINE=$L
-lab() { # the steers live in a repository of their own: fetched once, at the revision this engine was tested with. A folder that is there already is left as it is
-  [ -f "$LAB/steer.py" ] && return; [ "${1:-}" = quiet ] && { grep -q '"name": "off"' "$L/run/steering.json" 2> /dev/null || [ ! -f "$L/run/steering.json" ]; } && return 1
+newer() { local r; r=$(cat "$L/compat/steerlab.rev"); [ -d "$LAB/.git" ] && [ "$(git -C "$LAB" rev-parse HEAD 2> /dev/null)" != "$r" ] && ! git -C "$LAB" symbolic-ref -q HEAD > /dev/null && git -C "$LAB" diff --quiet HEAD 2> /dev/null || return 0
+  echo "updating the steers" >&2; { git -C "$LAB" cat-file -e "$r^{commit}" 2> /dev/null || timeout 60 git -C "$LAB" fetch -q origin; } && git -C "$LAB" -c advice.detachedHead=false checkout -q "$r" || echo "that did not work: the older steers stay" >&2; }
+lab() { # the steers live in a repository of their own: fetched once, at the revision this engine was tested with. A download of ours follows the revision; a folder with changes or on a branch of its own is left as it is
+  [ -f "$LAB/steer.py" ] && { newer; return 0; }; [ "${1:-}" = quiet ] && { grep -q '"name": "off"' "$L/run/steering.json" 2> /dev/null || [ ! -f "$L/run/steering.json" ]; } && return 1
   echo "fetching the steers (https://github.com/leviaai/nano-steerlab, once)" >&2; rm -rf "$LAB.part"; git clone -q https://github.com/leviaai/nano-steerlab.git "$LAB.part" && git -C "$LAB.part" -c advice.detachedHead=false checkout -q "$(cat "$L/compat/steerlab.rev")" && mv "$LAB.part" "$LAB" || { rm -rf "$LAB.part"; echo "that did not work: no steering for now" >&2; return 1; }; }
 steer() { if lab quiet; then "$PY" "$LAB/steer.py" "$@"; else case $1 in now) echo off;; esac; fi; }
 agent_ready() { [ -x "$V/.venv/bin/vibe" ] && return; echo "installing the coding agent (once)"; mkdir -p "$V"; "$(command -v python3.12 || command -v python3)" -m venv "$V/.venv"; "$V/.venv/bin/pip" install -q --disable-pip-version-check -r "$L/agent/packages.txt"; }

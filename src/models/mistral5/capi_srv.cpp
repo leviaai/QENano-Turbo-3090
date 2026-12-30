@@ -157,20 +157,26 @@ void Handle::turn(Slot& x) {
     }
     const int at = n - d.from - d.after;                   // tokens behind the point where it begins
     if (at < 0) cut([](int) { return false; }, -at - 1);
+    const bool forced = at >= 0 && at < d.force;
+    if (forced) cut([](int) { return false; }, d.force - at - 1);   // the rows of one step have one steering: none behind the last forced token
+    else if (at == 0 && d.gv >= 0 && d.own0) cut([](int) { return false; }, 0);   // the first token alone: the ones behind it have the other threshold
     float f = at < 0 ? 0.f : d.until > 0 && at >= d.until ? d.hold : d.ramp > 0 ? std::min(1.f, (at + 1) / (float)d.ramp) : 1.f;
     if (d.live) f *= knob.load();
     if (d.gv >= 0) {                                       // the rows before the one of the last token are computed: where did the gate stand open?
         const int was = d.pushed;
-        for (; !d.let_go && d.noted >= 0 && d.noted < n - 1; d.noted++) d.pushed += e->steered_at(x.id, d.noted);
-        if (f == 0.f) d.noted = -1; else if (d.noted < 0) d.noted = n - 1;   // (without a gate no notes are written: old ones would count)
+        for (; !d.let_go && d.noted >= 0 && d.noted < n - 1; d.noted++) if (e->steered_at(x.id, d.noted)) { if (!d.pushed++) x.opened = d.noted; }
+        if (d.noted >= 0) x.watched = d.noted;
+        if (f == 0.f || forced) d.noted = -1, x.watched = n - 1; else if (d.noted < 0) d.noted = n - 1;   // (without a gate no notes are written: old ones would count)
         if (d.limit > 0 && d.pushed >= d.limit) d.let_go = true;
         if (d.pushed != was) pushes += d.pushed - was, push_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         x.steered = d.let_go ? -1 - d.pushed : d.pushed;
         if (d.let_go) f = 0.f;
     }
     if (f != 0.f) d.mixed = true;
-    if (d.k > 0.f && f != 0.f) { e->steer(x.id, Steer{d.sel.vec, 0, d.sel.lo, d.sel.hi, d.cap ? d.sel.scale * std::fabs(f) : d.sel.scale, d.cap ? d.t1 : d.t0 + f * (d.t1 - d.t0), d.k, {d.mix[0], d.mix[1], d.mix[2]}, d.cap, d.gv, d.gb, d.gt, {d.gm[0], d.gm[1], d.gm[2]}}); return; }
-    e->steer(x.id, f != 0.f ? Steer{d.sel.vec, d.sel.mode, d.sel.lo, d.sel.hi, d.sel.scale * f, 0.f, 0.f, {}, 0, d.gv, d.gb, d.gt, {d.gm[0], d.gm[1], d.gm[2]}} : Steer{});   // (the same again costs nothing)
+    const int gv = forced ? -1 : d.gv;
+    const float gt = at == 0 && d.own0 ? d.gt0 : d.gt;
+    if (d.k > 0.f && f != 0.f) { e->steer(x.id, Steer{d.sel.vec, 0, d.sel.lo, d.sel.hi, d.cap ? d.sel.scale * std::fabs(f) : d.sel.scale, d.cap ? d.t1 : d.t0 + f * (d.t1 - d.t0), d.k, {d.mix[0], d.mix[1], d.mix[2]}, d.cap, gv, d.gb, gt, {d.gm[0], d.gm[1], d.gm[2]}}); return; }
+    e->steer(x.id, f != 0.f ? Steer{d.sel.vec, d.sel.mode, d.sel.lo, d.sel.hi, d.sel.scale * f, 0.f, 0.f, {}, 0, gv, d.gb, gt, {d.gm[0], d.gm[1], d.gm[2]}} : Steer{});   // (the same again costs nothing)
 }
 void Handle::plan(Slot& x) {
     x.g.masks = nullptr;

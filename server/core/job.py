@@ -58,6 +58,7 @@ class Job:
     cut_think = (False, True)  # tool_choice none, no grammar tier, no ThinkControl: (inside <think>, no answer yet)
     bias = None  # [logit-bias] the reply's logit_bias.BiasMap (the request's on top of the server default), None: none
     lp = None  # OpenAI logprobs: top_logprobs of each token, None: off (no engine or token work at all)
+    watch = None  # rewind.Watch: may stop this start of the reply, which goes on in another
     due = False  # [gl15-img-again] out of the queue: its thread decodes images that the start needs after all (Generator.bring_images)
     lp_row = 0  # logprobs: the row of the token being fed
 
@@ -547,6 +548,8 @@ class Job:
         if (stop_now or self.n >= self.max_new or
                 len(self.ids) + self.n + 8 >= g.engine.slots[self.slot]):
             self.finished = True
+        if self.watch is not None and self.watch(self, self.finished):
+            self.finish, self.finished = "stop", True
         if getattr(self, "limit_due", False) and not self.finished and not getattr(self, "lp_more", False):  # (review L2)
             self.limit_due = False
             g.engine.set_limit(self.slot, max(0, self.max_new - self.n))
@@ -922,11 +925,12 @@ class Job:
         if not self.finished:
             return False
         if not self.done.is_set():
+            part = self.watch is not None and self.watch.part()  # a piece of a reply: nothing may take it for the whole one
             promoted = self.call_in_block()
             ans, call = self.answer_call()
             if self.prio == 1 and self.finish == "stop" and not call:
                 self.gen.engine.set_prio(self.slot, 0)  # a subagent that is done (no tool to run)
-            if getattr(self, "det", None) is not None:  # its final reply is recognised in a parent's history
+            if getattr(self, "det", None) is not None and not part:  # its final reply is recognised in a parent's history
                 self.gen.agents.finished(getattr(self.ids, "agent", None), unmark(ans), call, split=False)
             ds = engine_stats.delta(getattr(self, "ds0", None), self.gen.dstats.read(self.slot))
             trimmed = None
@@ -967,7 +971,7 @@ class Job:
                     g.think_add("forced_" + tc.forced)
                 if tc.failed:
                     g.think_add("forced_failed")
-            if getattr(self, "det", None) is not None and not self.cancelled() and not getattr(self, "shut", False):
+            if getattr(self, "det", None) is not None and not self.cancelled() and not getattr(self, "shut", False) and not part:
                 er = empty_reply(self)  # a turn with no text and no tool call: say why (EOS after think / cut-off)
                 if er is not None:
                     g = self.gen
@@ -999,7 +1003,7 @@ class Job:
             # as soon as the client has the reply, so they run before done (review q27_1card3 M1: a fast agent turn
             # inside the release window would otherwise re-tokenize the reply text and miss the prefix cache)
             keep_out = None
-            if getattr(self, "det", None) and (not self.cut or getattr(self, "keep", None) is not None):
+            if not part and getattr(self, "det", None) and (not self.cut or getattr(self, "keep", None) is not None):
                 keep_out = self.det.ids if not self.cut else self.det.ids[:self.keep]
                 self.gen.remember_turn(self.ids, keep_out, self.text_mk if self.reply_cut() else None)
                 conv = getattr(getattr(self.ids, "agent", None), "conv", None)

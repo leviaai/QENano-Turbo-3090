@@ -78,7 +78,10 @@ struct Slot {
     struct Dial { bool on = false, live = false, mixed = false, snap = false; qsteer::SteerSel sel; int end_tok = -1, open_tok = -1, after = 0, ramp = 0, until = 0; int cap = 0, gv = -1, gb = -1; float gt = 0.f, gm[3] = {};   // qe_steer_gate: a ceiling instead of a floor; only where vector gv reads more than gt
         float hold = 0.f, t0 = 0.f, t1 = 0.f, k = 0.f, mix[3] = {};   // k > 0: a floor (Steer), which goes from t0 to t1; sel.scale is then the most it may add
         int seen = 0, from = -1;
-        int limit = 0, noted = -1, pushed = 0; bool let_go = false; } dial;   // gate: tokens before `noted` are counted, at `pushed` of them it stood open; from `limit` on (0: never) the steering lets go for the rest of the reply
+        int limit = 0, noted = -1, pushed = 0; bool let_go = false;
+        float gt0 = 0.f; bool own0 = false; int force = 0; } dial;   // qe_steer_begin: own0: the gate has the threshold gt0 at the first steered token, where scores lie elsewhere than inside a text; the first `force` tokens are pushed whatever the gate reads
+      // gate: tokens before `noted` are counted, at `pushed` of them it stood open; from `limit` on (0: never) the steering lets go for the rest of the reply
+    std::atomic<int> opened{-1}, watched{-1};   // the first position at which the gate of this reply stood open (-1: none); the positions in front of `watched` have been looked at (-1: the gate is not on yet)
     std::atomic<int> steered{0};       // dial.pushed for other threads, -1 - pushed: it has let go
     Gen g;                             // of the worker
     std::deque<int> q;                 // tokens that the server has not taken

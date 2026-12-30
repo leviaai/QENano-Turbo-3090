@@ -17,6 +17,8 @@ _SIGS = {
     "qe_steer_floor": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
     "qe_steer_gate": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]),
     "qe_steer_limit": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]),
+    "qe_steer_begin": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_float, ctypes.c_int]),
+    "qe_steer_opened": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_int)]),
     "qe_slot_steered": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_int]),
     "qe_steer_state": (None, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_longlong)]),
     "qe_steer_ends": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int]),
@@ -95,6 +97,20 @@ class SteeringMixin:
             f = self._steer_fn("qe_steer_limit")
             if f is None or not f(self.h, int(slot), d["limit"]):
                 raise ValueError('the engine refused "steering.limit"')
+        if d.get("rewind") and self._steer_fn("qe_steer_opened") is None:
+            raise ValueError('"steering.rewind" needs a newer engine library: delete build_mistral5 and run ./qenano setup')
+        b = d.get("begin")
+        if d.get("gate") and b and (b["above"] is not None or b["push"]):
+            f, above = self._steer_fn("qe_steer_begin"), b["above"]
+            if f is None and b["push"] or f is not None and not f(self.h, int(slot), int(above is not None), float(above or 0.0), int(b["push"])):
+                raise ValueError("the engine refused the beginning of the steering gate")
+
+    def steer_opened(self, slot):
+        """(position of the first row of this reply that opened its gate or -1, positions in front of this one have been looked at)"""
+        f, o = self._steer_fn("qe_steer_opened"), (ctypes.c_int * 2)(-1, -1)
+        if f is not None:
+            f(self.h, int(slot), o)
+        return o[0], o[1]
 
     def slot_steered(self, slot):
         """(tokens of this reply that a gated steering pushed, has it let go)"""
@@ -131,7 +147,8 @@ class SteeringMixin:
 
 
 LIMIT = 6  # tokens: measured with "avoid French", 24 short requests for French: 0 loops, 3 without a limit
-_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level", "avoid", "when", "limit"}
+_DIAL = {"start", "after", "ramp", "until", "live", "snap", "hold", "level", "avoid", "when", "limit", "rewind"}
+PUSH = 3  # tokens pushed at the beginning of an answer that is written again without given words: 8 answers after French thinking became English 2, 3, 7 times with 1, 2, 3
 
 
 def with_default(info, body):
@@ -194,6 +211,18 @@ def split_dial(body):
     d["limit"] = st.get("limit", LIMIT)  # with "when": let go for the rest of the reply behind so many pushed tokens; 0: never
     if isinstance(d["limit"], bool) or not isinstance(d["limit"], int) or not 0 <= d["limit"] < 1 << 20:
         raise ValueError('"steering.limit" must be a number of tokens (0: never let go)')
+    r = st.get("rewind", False)  # with "when": an answer in whose first sentence the detector fires is begun again (features/rewind.py)
+    if r is not False:
+        r = {} if r is True else r
+        if not isinstance(r, dict) or set(r) - {"push", "write"}:
+            raise ValueError('"steering.rewind" must be true, false or {"push": tokens, "write": text}')
+        text = r.get("write", "")
+        n = r.get("push", 0 if text else PUSH)
+        if isinstance(n, bool) or not isinstance(n, int) or not (0 if text else 1) <= n <= 64 or not isinstance(text, str) or len(text) > 200:
+            raise ValueError('"steering.rewind": "push" is a number of tokens from 1 to 64, "write" a text of at most 200 characters')
+        if "when" not in d:
+            raise ValueError('"steering.rewind" needs "steering.when": the detector says where')
+        d["rewind"] = {"push": n, "write": text}
     st = {k: v for k, v in st.items() if k not in _DIAL}
     if "level" in d:
         st.setdefault("scale", 10.0)
@@ -226,6 +255,8 @@ def gate_of(info, d):
         raise ValueError('unknown steering vector "%s" in "when"; loaded: %s' % (name, ", ".join(names) or "(none)"))
     c = _levels(info, names.index(name))
     t = c["gate"] if above is None and "gate" in c else c["zero"] + (0.5 if above is None else above) * (c["one"] - c["zero"])
+    if above is None and isinstance(c.get("gate_first"), (int, float)):  # the first token of a text reads differently from those inside it: a threshold of its own
+        d["begin"] = {"above": float(c["gate_first"]), "push": 0}
     return names.index(name), float(t), c["mix"]
 
 

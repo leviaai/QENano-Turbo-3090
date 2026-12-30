@@ -338,7 +338,7 @@ API int qe_start_begin(void* p, const int* ids, int n, int k, u64, int system, c
     for (size_t i = 0; i < h->s.size(); i++) {
         Slot& s = h->s[i];
         if (s.state != Slot::idle) continue;
-        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.dial = {}, s.steered = 0, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
+        s.state = Slot::prompt, s.ids.assign(ids, ids + n), s.k = k, s.sp = h->next, s.sel = h->steer_next, s.dial = {}, s.steered = 0, s.opened = -1, s.watched = -1, s.sp.ban.clear(), s.sp.bias.clear(), s.capture = false, s.logits.clear(), s.fault.clear(), s.told = false;
         std::fill(std::begin(s.io), std::end(s.io), 0);
         h->newest = (int)i;
         l.unlock();
@@ -632,6 +632,21 @@ API int qe_steer_limit(void* p, int i, int n) {
     Slot* s = slot(p, i);
     if (!s || !s->dial.on || s->dial.gv < 0 || n < 0) return 0;
     h->call([&] { s->dial.limit = n; });
+    return 1;
+}
+// The beginning of a gated dial, behind qe_steer_gate: own: the gate opens above `above` at the first token (its scores lie elsewhere than those inside a text); push: so many tokens are pushed first, whatever the gate reads. 1; 0: refused
+API int qe_steer_begin(void* p, int i, int own, float above, int push) {
+    Handle* h = (Handle*)p;
+    Slot* s = slot(p, i);
+    if (!s || !s->dial.on || s->dial.gv < 0 || push < 0 || (own && !std::isfinite(above))) return 0;
+    h->call([&] { s->dial.own0 = own != 0, s->dial.gt0 = own ? above : 0.f, s->dial.force = push; });
+    return 1;
+}
+// o[0]: the first position (prompt included) whose row the gate of this reply opened at, -1: none; it decides the token behind it. o[1]: the positions in front of this one have been looked at, -1: the gate is not on yet
+API int qe_steer_opened(void* p, int i, int* o) {
+    const Slot* s = slot(p, i);
+    if (!s || !o) return 0;
+    o[1] = s->watched.load(), o[0] = s->opened.load();      // (in this order: what is watched and not opened stays so)
     return 1;
 }
 API int qe_slot_steered(void* p, int i) { const Slot* s = slot(p, i); return s ? s->steered.load() : 0; }   // tokens of this reply at which its gate stood open; -1 - tokens: the limit was reached

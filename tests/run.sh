@@ -15,7 +15,7 @@ one() { # NAME KIND ...
 export -f one
 L=(); add() { L+=("$*"); }
 for t in tests/test_*.py; do n=$(basename $t .py); case $n in test_portable|test_nanofmt) add $n py -m pytest -q $t;; test_image_overlap|test_mistral_vision) $PY -c 'import torch' 2>/dev/null && add $n py $t || echo "skip  $n (needs torch)";; *) add $n py $t;; esac; done
-for n in steering_dial_unit mistral5_cards_lib_test mistral5_ahead_unit mistral5_stats_host_test; do add $n py tests/$n.py; done
+for n in steering_dial_unit rewind_unit mistral5_cards_lib_test mistral5_ahead_unit mistral5_stats_host_test; do add $n py tests/$n.py; done
 for f in tests/*_unit.cpp; do n=$(basename $f .cpp); case $n in
   mistral5_win_host_unit) ;;
   mistral5_admit_room_unit) add $n sh tests/mistral5_admit_room.sh;;

@@ -46,6 +46,7 @@ def build_app(gen: Generator, args):
     if gen.steer.get("vectors"):  # the tokens that end a sentence, for a dial with "snap"
         ends = [i for i in range(gen.tok.get_vocab_size()) if (s := gen.tok.decode([i], skip_special_tokens=True)) and ("\n" in s or s.rstrip(" )\"'»”").endswith((".", "!", "?")))]
         gen.engine.steer_ends(ends)
+        gen.steer_ends = frozenset(ends)
 
     @app.post("/v1/steering/default")
     async def steering_default(req: Request):  # {"steering": as in a request, or false}: for every later request that has no "steering" of its own (agents, chat programs)
