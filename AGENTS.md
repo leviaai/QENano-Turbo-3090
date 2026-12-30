@@ -9,9 +9,8 @@ Fork of https://github.com/bpx03/QEngine (2.7.3) for one model, Mistral 5 Nano, 
 | `src/common/` | shared code of the original |
 | `server/` | HTTP server (`AGENTS.md`); `qe_capi.h` is the C API. Code for other models is still in it, unused, to keep merges from the original simple |
 | `tools/portable.py`, `tools/nanoctl.py` | settings for this machine; the running server, adapters |
-| `nanocode`, `agent/`, `tools/finetunes.py`, `tools/steer.py` | the coding agent (Mistral Vibe with our settings), its finetune and steering menus |
-| `steering/` | the vectors and `presets.json` that `nanocode steer` offers |
-| `addons/steerlab/` | vectors, SAEs, steering features |
+| `nanocode`, `agent/`, `tools/finetunes.py` | the coding agent (Mistral Vibe with our settings) and its finetune menu |
+| `addons/nano-steerlab/` | not in this repository: steers, their menu and the toolkit, from https://github.com/leviaai/nano-steerlab. `nanocode steer` fetches the revision in `compat/steerlab.rev`; raise that after testing a newer one. Only what the engine and the server need to push a vector is here |
 | `compat/` | fingerprint and checksums of the one supported checkpoint |
 | `tests/run.sh` | all tests without a card; `LONG=1` adds the slow ones |
 

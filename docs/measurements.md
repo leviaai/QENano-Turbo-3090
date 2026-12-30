@@ -34,7 +34,22 @@ One card, the same prompts: 17 of 17 greedy replies were the same text in both (
 
 ## One card and two
 
-| 500-token replies, tokens/s | 1 conversation | 16 conversations | processors in use |
-|---|---|---|---|
-| one card, measured split | 119 to 121 | 187 to 190 | 9.7 |
-| two cards | 357, 359, 360 | 671, 682, 691 | 1.2 |
+500-token replies, all tokens of all conversations per second. One card with the measured split; two cards with `--cards 2`.
+
+| Conversations at once | One card | Two cards |
+|---|---|---|
+| 1 | 119 to 121 | 357 to 370 (five runs) |
+| 4 | 137 | 531 |
+| 8 | 166 | 624 |
+| 16 | 187 to 190 | 671 to 704 (four runs) |
+| processors in use | 9.7 | 1.1 to 1.2 |
+
+**Long prompts** that the server has not seen (source code and documentation, two of each size), then the speed of a short answer behind them:
+
+| Prompt, tokens | One card: first token after | reads, tokens/s | writes behind it | Two cards: first token after | reads | writes behind it |
+|---|---|---|---|---|---|---|
+| about 10,000 (9,365 to 12,969) | 3.1, 3.2 s | 3,070 to 3,280 | 87 to 119 | 1.3, 1.6 s | 7,780 to 8,130 | 304 to 320 |
+| about 40,000 (33,737 to 48,429) | 10.1, 10.3 s | 4,250 to 4,720 | 119 to 129 | 3.8, 5.0 s | 8,930 to 9,000 | 297 to 307 |
+| about 120,000 (106,640 to 138,847) | 23.7, 29.1 s | 4,510 to 4,520 | 128 to 132 | 11.5, 15.3 s | 9,100 to 9,240 | 276 to 284 |
+
+The rows with 4 and 8 conversations and the long prompts were measured while a download ran on the machine (about one processor).

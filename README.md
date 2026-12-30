@@ -20,9 +20,9 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof J
 |---|---|---|
 | one RTX 3090, as published before (2.7.1, processor not used) | 103 to 108 | 151 to 154 |
 | one RTX 3090, now (2.7.3, split measured at the first start) | 119 to 121 | 187 to 190 |
-| **two RTX 3090** (`--cards 2`) | **357 to 360** | **671 to 691** |
+| **two RTX 3090** (`--cards 2`) | **357 to 370** | **671 to 704** |
 
-<sub>Two or three runs each. The speed of two cards is the engine's own, from QEngine 2.7.3; this fork only makes it a switch. Every split that was tried, and the raw numbers: [measurements](docs/measurements.md).</sub>
+<sub>Two to five runs each. The speed of two cards is the engine's own, from QEngine 2.7.3; this fork only makes it a switch. A prompt of about 120,000 tokens is read in 24 to 29 seconds on one card and in 12 to 15 on two. 4 and 8 conversations, every split that was tried and the raw numbers: [measurements](docs/measurements.md).</sub>
 
 ## What this fork adds
 
@@ -36,23 +36,12 @@ A fork of **[QEngine](https://github.com/bpx03/QEngine)** (2.7.3) by Krzysztof J
 **LoRA finetunes**
 - Merged into the weights at start: PEFT, NeMo or `nano-lora-v1`, folder or zip. An adapter for another base model, or with parts that do not fit, is refused with the reason.
 
-**Steering you can turn while it writes**
-- Start a steering vector at an exact token, wait for the end of a sentence, ramp, hold, let go, or change it live. [How to use it](docs/advanced.md#steering-that-changes-inside-a-reply-mistral-5-nano).
-- Example: a French dial. 48 of 48 answers switched to French at the chosen point and 44 of 48 stayed factually right (46 without steering). The French is not clean yet: 19 of 48 passed a strict language check.
-- Requests without steering are not touched: 14 of 14 test replies were identical to those of the engine without this feature.
-
-**Automatic steering**
-- Off until the model itself turns to something, pushes it away, off again: checked at every token, inside the engine.
-- Example: *avoid French*. None of 36 replies stayed French. With nothing to avoid, 300 of 300 maths and knowledge replies were the same text as without steering, and maths *after* a steered passage was as good as before (90 against 92 of 100, within chance). The same push left on all the time cost 8 of 100 maths answers.
-- It lets go for the rest of a reply after 6 pushed tokens (`limit`). So "say it in French" gets a right answer instead of a model that argues with itself.
-- One command makes such a pair for another language or topic. Limits and all numbers: [steerlab](addons/steerlab/README.md#automatic-steering-gate).
+**Steering inside a reply**
+- The engine can push a direction into the model at an exact token, wait for the end of a sentence, hold, let go, or only push while a detector fires ([fields of a request](docs/advanced.md#steering-that-changes-inside-a-reply-mistral-5-nano)). Requests without steering are not touched.
+- The steers themselves (French dial, cats, ocean, avoid French), the toolkit that makes new ones from an idea or an SAE, and all test results are in **[nano-steerlab](https://github.com/leviaai/nano-steerlab)**, also for other engines. `nanocode steer` fetches it when you first use it.
 
 **A coding agent, ready to use** (`./nanocode`)
 - [Mistral Vibe](https://github.com/mistralai/mistral-vibe) set up for this server, with web search and a menu for finetunes, steering and how often it asks. [How](#the-coding-agent).
-
-**SAE toolkit** ([`addons/steerlab`](addons/steerlab/README.md))
-- Records the model's activations at 7,000 to 11,000 tokens/s and trains sparse autoencoders (SAEs) on the same card: about 7 minutes and $0.05 for a small one.
-- Goes from a vector or an idea ("cats") to a tested steering feature with one command.
 
 ## What to rent
 
@@ -157,7 +146,7 @@ If `/usr/local/bin` is not writable, use the full path to `nanocode` in this fol
 | `nanocode steer avoid-french` (or `avoid-spanish`) | automatic: off until the model turns to French, then off again. No measurable loss of speed |
 | `nanocode steer cats --strength 0.8` | always on, in every answer: fun, but it costs quality. `french` and `ocean` too |
 | `nanocode steer off` | the plain model |
-| `nanocode steer add DIR` | one you made with `steerlab.py gate` |
+| `nanocode steer add DIR` | one you made with [steerlab](https://github.com/leviaai/nano-steerlab) |
 | `nanocode add my-finetune.zip`, `nanocode switch` | put a LoRA finetune on the list, load one. This restarts the engine, about a minute |
 | `nanocode switch my-finetune --strength 0.7` | a finetune at 70 % |
 
@@ -207,7 +196,7 @@ With a vector loaded, a request turns it on from token 25, at the next end of a 
 
 - [Model page](docs/models/mistral-5-nano.md), [API](docs/api.md), [clients such as Claude Code](docs/clients.md), [advanced settings](docs/advanced.md)
 - `bash tests/run.sh`: the tests that need neither a card nor the model
-- Seven SAEs with a catalogue of every feature: Hugging Face `Levia-AI/mistral-5-nano-saes`. Experiments and raw results: GitHub `leviaai/nano-steerlab`
+- Seven SAEs with a catalogue of every feature: Hugging Face `Levia-AI/mistral-5-nano-saes`. Steers, toolkit, experiments and raw results: [nano-steerlab](https://github.com/leviaai/nano-steerlab)
 
 ## What was removed, and the original
 

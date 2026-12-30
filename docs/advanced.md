@@ -474,7 +474,7 @@ The prompt and the thinking are read without steering; the engine turns the vect
 | `snap` | wait for the end of the sentence behind `after` |
 | `ramp` | reach the full strength over so many tokens |
 | `until`, `hold` | behind `until` tokens go down to the share `hold` of the strength (0: off) |
-| `level` | a floor instead of a constant push: 0 is ordinary text, 1 the concept's natural level; a token that is there already gets nothing. Needs `NAME.floor.json` beside the vector (`addons/steerlab/tools/calibrate.py`); `scale` is then the most it may add (default 10). One card only |
+| `level` | a floor instead of a constant push: 0 is ordinary text, 1 the concept's natural level; a token that is there already gets nothing. Needs `NAME.floor.json` beside the vector (`steerlab/tools/calibrate.py` of [nano-steerlab](https://github.com/leviaai/nano-steerlab)); `scale` is then the most it may add (default 10). One card only |
 | `when` | **automatic steering**: off until a detector fires, checked at every token. The name of a detector vector, or `{"vector": NAME, "above": 0.5}` (0: ordinary text, 1: the concept; without `above` the threshold in its `NAME.floor.json`). The detector sits at the vector's block or an earlier one. One card only |
 | `limit` | with `when`: let go for the rest of the reply behind so many pushed tokens (default 6; 0: never). A model that was asked for the concept insists on it, and pushing on makes it correct itself in circles |
 | `avoid` | `true`: a ceiling instead of a push: takes the concept out as far as it is above `level` (default 0). Gentle; for French it was too weak, use a negative `scale` with `when` |
@@ -486,14 +486,14 @@ The prompt and the thinking are read without steering; the engine turns the vect
 "steering": {"vector": "fr_b29_what", "when": "fr_b26_when", "scale": -4}
 ```
 
-At every token the engine reads the detector at block 26. Below the threshold nothing at all is added, so the reply is the same text as without steering; above it, block 29 is pushed in the same step. `addons/steerlab/steerlab.py gate` makes such a pair for a topic, a language or anything you have texts of.
+At every token the engine reads the detector at block 26. Below the threshold nothing at all is added, so the reply is the same text as without steering; above it, block 29 is pushed in the same step. `steerlab.py gate` of [nano-steerlab](https://github.com/leviaai/nano-steerlab) makes such a pair for a topic, a language or anything you have texts of.
 
 **A default for programs that cannot send the field** (coding agents, chat programs): `POST /v1/steering/default` with `{"steering": {...}}` counts at once for every later request without a `steering` of its own; `{"steering": false}` ends it. It is forgotten when the server stops; `nanocode steer` remembers it. `GET /v1/steering/state` says what is set and whether a reply is being pushed at this moment, `/v1/models` shows the setting under `steering`, and a reply's `usage.steered` counts its pushed tokens and says if it let go.
 
 Drafts are cut at the point where the steering begins, so the first steered token is the one asked for. A conversation whose steering changed is not kept in the prompt cache: its rows were computed with
 different vectors. Its prompt is read again on the next turn; shared system prompts are still reused.
 
-`addons/steerlab` makes such vectors: from a direction that somebody found to its layer, its SAE features and a tested setting.
+[nano-steerlab](https://github.com/leviaai/nano-steerlab) has ready ones and makes new ones: from a direction that somebody found to its layer, its SAE features and a tested setting.
 
 ### Notes
 

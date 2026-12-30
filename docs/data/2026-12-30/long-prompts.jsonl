@@ -1,0 +1,12 @@
+{"label": "1 card", "prompt": 10555, "ttft": 3.22, "read_tps": 3283, "decode_tps": 86.8}
+{"label": "1 card", "prompt": 9365, "ttft": 3.05, "read_tps": 3071, "decode_tps": 118.5}
+{"label": "1 card", "prompt": 42873, "ttft": 10.08, "read_tps": 4252, "decode_tps": 118.5}
+{"label": "1 card", "prompt": 48429, "ttft": 10.26, "read_tps": 4718, "decode_tps": 128.5}
+{"label": "1 card", "prompt": 106886, "ttft": 23.72, "read_tps": 4505, "decode_tps": 131.8}
+{"label": "1 card", "prompt": 131402, "ttft": 29.1, "read_tps": 4516, "decode_tps": 127.7}
+{"label": "2 card", "prompt": 12969, "ttft": 1.6, "read_tps": 8127, "decode_tps": 304.2}
+{"label": "2 card", "prompt": 10339, "ttft": 1.33, "read_tps": 7775, "decode_tps": 320.4}
+{"label": "2 card", "prompt": 44913, "ttft": 4.99, "read_tps": 8997, "decode_tps": 307.0}
+{"label": "2 card", "prompt": 33737, "ttft": 3.78, "read_tps": 8927, "decode_tps": 297.1}
+{"label": "2 card", "prompt": 106640, "ttft": 11.54, "read_tps": 9238, "decode_tps": 283.8}
+{"label": "2 card", "prompt": 138847, "ttft": 15.26, "read_tps": 9100, "decode_tps": 275.8}

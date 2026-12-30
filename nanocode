@@ -4,7 +4,7 @@
 # nanocode setup                    engine, model and agent on a new machine. Safe to run again
 # nanocode settings                 a menu: finetune, steering, how often the agent asks before it acts
 # nanocode steer [NAME|off] [--strength 0.8]     steering for the agent, at once and without a restart (without a name: choose from the list)
-# nanocode steer add DIR            a steering you made with  addons/steerlab/steerlab.py gate
+# nanocode steer add DIR            a steering you made with steerlab (https://github.com/leviaai/nano-steerlab, fetched at the first  nanocode steer)
 # nanocode list | switch [NUMBER|NAME] [--strength 0.7] | add DIR|ZIP      finetunes: show, load another one, put one on the list
 # nanocode up [base|DIR|ZIP] [--strength 0.7]    start the engine: with the finetune in adapter/ (default), the plain model, or another finetune
 # nanocode status | stop
@@ -12,13 +12,19 @@ set -euo pipefail
 L=$(dirname "$(readlink -f "$0")"); PY=$L/.venv/bin/python; V=$L/run/agent; U=http://127.0.0.1:18081/v1/models
 served() { curl -sf -m 5 $U | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])' 2> /dev/null; }
 ready() { [ -x "$PY" ] && [ -f "$L/run/env.sh" ] && [ -f "$L/build_mistral5/libqmistral5.so" ] || { echo "not set up on this machine yet: run  $L/nanocode setup" >&2; exit 1; }; }
+LAB=$L/addons/nano-steerlab; export STEERLAB_ENGINE=$L
+lab() { # the steers live in a repository of their own: fetched once, at the revision this engine was tested with. A folder that is there already is left as it is
+  [ -f "$LAB/steer.py" ] && return; [ "${1:-}" = quiet ] && { grep -q '"name": "off"' "$L/run/steering.json" 2> /dev/null || [ ! -f "$L/run/steering.json" ]; } && return 1
+  echo "fetching the steers (https://github.com/leviaai/nano-steerlab, once)" >&2; rm -rf "$LAB.part"; git clone -q https://github.com/leviaai/nano-steerlab.git "$LAB.part" && git -C "$LAB.part" -c advice.detachedHead=false checkout -q "$(cat "$L/compat/steerlab.rev")" && mv "$LAB.part" "$LAB" || { rm -rf "$LAB.part"; echo "that did not work: no steering for now" >&2; return 1; }; }
+steer() { if lab quiet; then "$PY" "$LAB/steer.py" "$@"; else case $1 in now) echo off;; esac; fi; }
 agent_ready() { [ -x "$V/.venv/bin/vibe" ] && return; echo "installing the coding agent (once)"; mkdir -p "$V"; "$(command -v python3.12 || command -v python3)" -m venv "$V/.venv"; "$V/.venv/bin/pip" install -q --disable-pip-version-check -r "$L/agent/packages.txt"; }
 up() { local src="" s=1 a=()
   while [ $# -gt 0 ]; do case $1 in --strength) s=${2:?--strength needs a number}; shift;; *) src=$1;; esac; shift; done
   [ -n "$src" ] || src=$L/adapter
   if [ "$src" != base ]; then d=$("$PY" "$L/tools/adapter.py" "$src" "$s") || exit 1; if [ -n "$d" ]; then a=(--adapter "$d"); else echo "adapter/ is empty: the plain model"; fi; fi
-  (source "$L/run/env.sh"; mkdir -p "$L/logs" "$L/results"; cd "$L"; "$PY" tools/portable.py up --mode interactive --env "QE_STEER_DIR=$("$PY" tools/steer.py dir)" --env QE_STEER_DEFAULT=off ${a[@]+"${a[@]}"}) || exit 1
-  "$PY" "$L/tools/steer.py" apply; }
+  if lab quiet; then a+=(--env "QE_STEER_DIR=$(steer dir)" --env QE_STEER_DEFAULT=off); fi
+  (source "$L/run/env.sh"; mkdir -p "$L/logs" "$L/results"; cd "$L"; "$PY" tools/portable.py up --mode interactive ${a[@]+"${a[@]}"}) || exit 1
+  steer apply; }
 switch() { local w=() p; if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then w=("$1"); shift; fi
   p=$("$PY" "$L/tools/finetunes.py" pick ${w[@]+"${w[@]}"}) || exit 1; [ -n "$p" ] || return 0
   if pgrep -f "$V/.venv/bin/vibe" > /dev/null; then echo "note: an open agent keeps the old model's name. Leave it and come back with  nanocode -c"; fi
@@ -33,16 +39,16 @@ help|--help|-h) sed -n '2,11s/^# //p' "$0";;
 setup) shift; "$L/qenano" setup "$@"; case " $* " in *" --check "*) exit;; esac; agent_ready
   if [ -w /usr/local/bin ]; then if [ ! -e /usr/local/bin/nanocode ]; then ln -s "$L/nanocode" /usr/local/bin/nanocode; elif [ "$(readlink -f /usr/local/bin/nanocode)" != "$L/nanocode" ]; then echo "note: 'nanocode' already belongs to $(readlink -f /usr/local/bin/nanocode); this one is $L/nanocode"; fi; fi
   echo "ready: go to a project folder and type  nanocode";;
-settings) ready; while :; do echo; echo " 1  finetune   $(served > /dev/null && "$PY" "$L/tools/finetunes.py" alias "$(served)" || echo 'the engine is not running')"; echo " 2  steering   $("$PY" "$L/tools/steer.py" now)"; config; echo " 3  asking     $(sed -n 's/^default_approval_policy = "\(.*\)"/\1/p' "$C")"
-    read -rp " number (Enter: done): " n || exit 0; case $n in 1) switch;; 2) "$PY" "$L/tools/steer.py" pick || true;; 3) asks;; *) exit 0;; esac; done;;
-steer) shift; ready; [ $# -gt 0 ] || set -- pick; exec "$PY" "$L/tools/steer.py" "$@";;
+settings) ready; while :; do echo; echo " 1  finetune   $(served > /dev/null && "$PY" "$L/tools/finetunes.py" alias "$(served)" || echo 'the engine is not running')"; echo " 2  steering   $(steer now)"; config; echo " 3  asking     $(sed -n 's/^default_approval_policy = "\(.*\)"/\1/p' "$C")"
+    read -rp " number (Enter: done): " n || exit 0; case $n in 1) switch;; 2) lab && steer pick || true;; 3) asks;; *) exit 0;; esac; done;;
+steer) shift; ready; [ $# -gt 0 ] || set -- pick; lab || exit 1; exec "$PY" "$LAB/steer.py" "$@";;
 up) shift; ready; up "$@";;
 list) ready; exec "$PY" "$L/tools/finetunes.py" list;;
 add) shift; ready; exec "$PY" "$L/tools/finetunes.py" add "${1:?which folder or zip?}";;
 switch) shift; ready; switch "$@";;
 status|stop) ready; exec "$L/qenano" "$1";;
 *) ready; agent_ready; served > /dev/null || { echo "starting the engine (about a minute)"; up; }; M=$(served); config; export LOCAL_KEY=local
-  A=$("$PY" "$L/tools/finetunes.py" alias "$M"); "$PY" - "$C" "$M" "$A" "$L" "$V" "$("$PY" "$L/tools/steer.py" name)" <<'P'
+  A=$("$PY" "$L/tools/finetunes.py" alias "$M"); "$PY" - "$C" "$M" "$A" "$L" "$V" "$(steer name)" <<'P'
 import re,sys
 p,m,a,l,v,t=sys.argv[1:]; s=open(p).read(); n=re.sub(r'(\[\[models\]\]\s*\nname = )"[^"]*"',lambda x:f'{x[1]}"{m}"',s,count=1)
 n=re.sub(r'(?m)^(active_model|alias) = "[^"]*"',lambda x:f'{x[1]} = "{a}"',n)
@@ -51,5 +57,5 @@ if not re.search(r'(?m)^name = "web"$',n): n=n.rstrip()+'\n[[mcp_servers]]\nname
 n=re.sub(r'(name = "web"\n(?:(?!\[\[).*\n)*?command = )"[^"]*"\nargs = \[[^\]]*\]',lambda x:f'{x[1]}"{v}/.venv/bin/python"\nargs = ["{l}/tools/websearch_mcp.py"]',n)
 if n!=s: open(p,'w').write(n)
 P
-  echo "finetune: $A   steering: $("$PY" "$L/tools/steer.py" now)   (change: nanocode settings)"; exec "$PY" "$L/tools/bar.py" "$A" "$V/.venv/bin/vibe" "$@";;
+  echo "finetune: $A   steering: $(steer now)   (change: nanocode settings)"; exec "$PY" "$L/tools/bar.py" "$A" "$V/.venv/bin/vibe" "$@";;
 esac
