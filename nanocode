@@ -6,7 +6,7 @@
 # nanocode steer [NAME|off] [--strength 0.8]     steering for the agent, at once and without a restart (without a name: choose from the list)
 # nanocode steer add DIR            a steering you made with steerlab (https://github.com/leviaai/nano-steerlab, fetched at the first  nanocode steer)
 # nanocode list | switch [NUMBER|NAME] [--strength 0.7] | add DIR|ZIP      finetunes: show, load another one, put one on the list
-# nanocode up [base|DIR|ZIP] [--strength 0.7]    start the engine: with the finetune in adapter/ (default), the plain model, or another finetune
+# nanocode up [base|DIR|ZIP] [--strength 0.7] [--cards 2]    start the engine: with the finetune in adapter/ (default), the plain model (base), or another finetune; --cards 2: on two cards, plain model only
 # nanocode status | stop
 set -euo pipefail
 L=$(dirname "$(readlink -f "$0")"); PY=$L/.venv/bin/python; V=$L/run/agent; U=http://127.0.0.1:18081/v1/models
@@ -18,12 +18,12 @@ lab() { # the steers live in a repository of their own: fetched once, at the rev
   echo "fetching the steers (https://github.com/leviaai/nano-steerlab, once)" >&2; rm -rf "$LAB.part"; git clone -q https://github.com/leviaai/nano-steerlab.git "$LAB.part" && git -C "$LAB.part" -c advice.detachedHead=false checkout -q "$(cat "$L/compat/steerlab.rev")" && mv "$LAB.part" "$LAB" || { rm -rf "$LAB.part"; echo "that did not work: no steering for now" >&2; return 1; }; }
 steer() { if lab quiet; then "$PY" "$LAB/steer.py" "$@"; else case $1 in now) echo off;; esac; fi; }
 agent_ready() { [ -x "$V/.venv/bin/vibe" ] && return; echo "installing the coding agent (once)"; mkdir -p "$V"; "$(command -v python3.12 || command -v python3)" -m venv "$V/.venv"; "$V/.venv/bin/pip" install -q --disable-pip-version-check -r "$L/agent/packages.txt"; }
-up() { local src="" s=1 a=()
-  while [ $# -gt 0 ]; do case $1 in --strength) s=${2:?--strength needs a number}; shift;; *) src=$1;; esac; shift; done
+up() { local src="" s=1 a=() c=()
+  while [ $# -gt 0 ]; do case $1 in --strength) s=${2:?--strength needs a number}; shift;; --cards) c=(--cards "${2:?--cards needs a number}"); shift;; *) src=$1;; esac; shift; done
   [ -n "$src" ] || src=$L/adapter
   if [ "$src" != base ]; then d=$("$PY" "$L/tools/adapter.py" "$src" "$s") || exit 1; if [ -n "$d" ]; then a=(--adapter "$d"); else echo "adapter/ is empty: the plain model"; fi; fi
   if lab quiet; then a+=(--env "QE_STEER_DIR=$(steer dir)" --env QE_STEER_DEFAULT=off); fi
-  (source "$L/run/env.sh"; mkdir -p "$L/logs" "$L/results"; cd "$L"; "$PY" tools/portable.py up --mode interactive ${a[@]+"${a[@]}"}) || exit 1
+  (source "$L/run/env.sh"; mkdir -p "$L/logs" "$L/results"; cd "$L"; "$PY" tools/portable.py up --mode interactive ${c[@]+"${c[@]}"} ${a[@]+"${a[@]}"}) || exit 1
   steer apply; }
 switch() { local w=() p; if [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then w=("$1"); shift; fi
   p=$("$PY" "$L/tools/finetunes.py" pick ${w[@]+"${w[@]}"}) || exit 1; [ -n "$p" ] || return 0

@@ -124,7 +124,7 @@ cd QENano-Turbo-3090
 ./qenano status                          # also: stop, log, measure, calibrate
 ```
 
-<a id="two-cards"></a>**Two cards:** `./qenano up --cards 2`, or `--cards 0,2` for the ones you want (numbers as in `nvidia-smi`). Both hold most of the model, so the processor and the RAM matter much less: it used one processor instead of ten here. Without `--cards` only the first card is used.
+<a id="two-cards"></a>**Two cards:** `./qenano up --cards 2` (for the coding agent and steers `nanocode up base --cards 2`), or `--cards 0,2` for the ones you want (numbers as in `nvidia-smi`). Both hold most of the model, so the processor and the RAM matter much less: it used one processor instead of ten here. Without `--cards` only the first card is used.
 Three things need one card and are refused with the reason on two: LoRA finetunes, automatic steering (`avoid-french`) and `level`. Plain steering vectors work. Replies are not word for word those of one card, since the cards add up numbers in another order.
 
 ## The coding agent
