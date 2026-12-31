@@ -477,7 +477,7 @@ The prompt and the thinking are read without steering; the engine turns the vect
 | `level` | a floor instead of a constant push: 0 is ordinary text, 1 the concept's natural level; a token that is there already gets nothing. Needs `NAME.floor.json` beside the vector (`steerlab/tools/calibrate.py` of [nano-steerlab](https://github.com/leviaai/nano-steerlab)); `scale` is then the most it may add (default 10). One card only |
 | `when` | **automatic steering**: off until a detector fires, checked at every token. The name of a detector vector, or `{"vector": NAME, "above": 0.5}` (0: ordinary text, 1: the concept; without `above` the threshold in its `NAME.floor.json`). The detector sits at the vector's block or an earlier one. One card only |
 | `limit` | with `when`: let go for the rest of the reply behind so many pushed tokens (default 6; 0: never). A model that was asked for the concept insists on it, and pushing on makes it correct itself in circles |
-| `rewind` | with `when`: an answer in whose first sentence the detector fires is begun again, before anything of it was sent. `{"write": "In English:\n\n"}`: with these words, and `"push"` pushed tokens behind them (default 0); `true`: with 3 pushed tokens and no words. See below |
+| `rewind` | with `when`: an answer in whose first sentence the detector fires is begun again, before anything of it was sent. `{"write": "In English:\n\n"}`: with these words, and `"push"` pushed tokens behind them (default 0); `true`: with 3 pushed tokens and no words. `{"rule": "Style rule for your answer: it ..."}`: any objective in plain words, for the whole answer. See below |
 | `avoid` | `true`: a ceiling instead of a push: takes the concept out as far as it is above `level` (default 0). Gentle; for French it was too weak, use a negative `scale` with `when` |
 | `live` | multiply by the knob of `POST /v1/steering/live` `{"scale": 0.5}`, also in replies that are running |
 
@@ -489,7 +489,16 @@ The prompt and the thinking are read without steering; the engine turns the vect
 
 At every token the engine reads the detector at block 26. Below the threshold nothing at all is added, so the reply is the same text as without steering; above it, block 29 is pushed in the same step. `steerlab.py gate` of [nano-steerlab](https://github.com/leviaai/nano-steerlab) makes such a pair for a topic, a language or anything you have texts of.
 
-**Beginning the answer again**, for a rule without exceptions:
+**A rule that appears only when it is needed**, for anything you can say in words:
+
+```json
+"steering": {"vector": "nolists_b29_what", "when": "nolists_b22_when", "scale": -4,
+             "rewind": {"rule": "Style rule for your answer: it is written in connected paragraphs. It is not an answer that uses bullet points."}}
+```
+
+The model answers as always until the detector fires. That sentence is dropped before it is sent, the rule is added to the end of the user's message, and the model goes on from the sentences that stay. With `"drop_thinking": true` a second new start goes without the thinking, where the model may have settled on what the rule forbids ("recommend the Kindle"). Behind two new starts the gate only pushes. A reply in which the detector never fires is the same text as without steering, and the rule costs no tokens there. The answer comes sentence by sentence instead of token by token. The rule loses against a user who asks for the opposite; behind a tool's result it goes to the end of the thinking, where it is weak. `steerlab.py gate NAME --avoid '...' --instead '...'` makes the detector and finds the setting; numbers in its README.
+
+**Beginning the answer again with given words**, for a language without exceptions:
 
 ```json
 "steering": {"vector": "fr_b29_what", "when": "fr_b26_when", "scale": -4, "rewind": {"write": "In English:\n\n", "push": 2}}

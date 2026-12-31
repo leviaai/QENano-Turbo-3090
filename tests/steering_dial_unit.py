@@ -68,8 +68,8 @@ def main():
         except ValueError:
             pass
     r = lambda x: split_dial({"steering": {"vector": "v", "when": "g", "rewind": x}})[1].get("rewind")
-    assert r(False) is None and r(True) == {"push": PUSH, "write": ""} and r({"write": "So,"}) == {"push": 0, "write": "So,"} and r({"push": 2, "write": "So,"})["push"] == 2
-    for x in ({"push": 0}, {"push": 65}, {"push": True}, {"write": 3}, {"write": "x" * 201}, {"words": "x"}, 1, "yes"):
+    assert r(False) is None and r(True) == {"push": PUSH, "write": "", "rule": "", "drop_thinking": False} and r({"write": "So,"}) == {"push": 0, "write": "So,", "rule": "", "drop_thinking": False} and r({"rule": "In English."}) == {"push": 0, "write": "", "rule": "In English.", "drop_thinking": False} and r({"push": 2, "write": "So,"})["push"] == 2
+    for x in ({"push": 0}, {"push": 65}, {"push": True}, {"write": 3}, {"write": "x" * 201}, {"words": "x"}, {"rule": 1}, {"rule": "x", "drop_thinking": 1}, {"rule": "x" * 1001}, 1, "yes"):
         assert bad({"vector": "v", "when": "g", "rewind": x}), x
     assert bad({"vector": "v", "rewind": True})
     b = {"messages": []}

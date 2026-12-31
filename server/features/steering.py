@@ -214,15 +214,15 @@ def split_dial(body):
     r = st.get("rewind", False)  # with "when": an answer in whose first sentence the detector fires is begun again (features/rewind.py)
     if r is not False:
         r = {} if r is True else r
-        if not isinstance(r, dict) or set(r) - {"push", "write"}:
-            raise ValueError('"steering.rewind" must be true, false or {"push": tokens, "write": text}')
-        text = r.get("write", "")
-        n = r.get("push", 0 if text else PUSH)
-        if isinstance(n, bool) or not isinstance(n, int) or not (0 if text else 1) <= n <= 64 or not isinstance(text, str) or len(text) > 200:
-            raise ValueError('"steering.rewind": "push" is a number of tokens from 1 to 64, "write" a text of at most 200 characters')
+        if not isinstance(r, dict) or set(r) - {"push", "write", "rule", "drop_thinking"}:
+            raise ValueError('"steering.rewind" must be true, false or {"push": tokens, "write": text, "rule": text, "drop_thinking": true}')
+        text, rule = r.get("write", ""), r.get("rule", "")
+        n = r.get("push", 0 if text or rule else PUSH)
+        if isinstance(n, bool) or not isinstance(n, int) or not (0 if text or rule else 1) <= n <= 64 or not isinstance(text, str) or len(text) > 200 or not isinstance(rule, str) or len(rule) > 1000 or not isinstance(r.get("drop_thinking", False), bool):
+            raise ValueError('"steering.rewind": "push" is a number of tokens from 1 to 64, "write" a text of at most 200 characters, "rule" of at most 1000, "drop_thinking" true or false')
         if "when" not in d:
             raise ValueError('"steering.rewind" needs "steering.when": the detector says where')
-        d["rewind"] = {"push": n, "write": text}
+        d["rewind"] = {"push": n, "write": text, "rule": rule, "drop_thinking": r.get("drop_thinking", False)}
     st = {k: v for k, v in st.items() if k not in _DIAL}
     if "level" in d:
         st.setdefault("scale", 10.0)
